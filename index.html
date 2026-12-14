@@ -1054,8 +1054,9 @@ const lobby = (() => {
     if (boton) e.append(boton);
     return e;
   };
-  async function entrar() {
-    yoNombre = $('redNombre').value.trim().slice(0, 14);
+  async function entrar(boton) {
+    if (db || !FIREBASE.databaseURL) return; // ya está en el lobby, o no hay lobby
+    yoNombre = $('redNombre').value.trim().slice(0, 14) || (boton ? '' : 'Jugador'); // al crear o unirse sin nombre entra como Jugador, igual que en la sala
     if (!yoNombre) { $('redEstado').textContent = 'Escribe tu nombre para entrar al lobby'; return $('redNombre').focus(); }
     $('lobEntrar').disabled = true; $('redEstado').textContent = 'Entrando al lobby…';
     try {
@@ -1094,7 +1095,7 @@ const lobby = (() => {
   }
   $('lobEntrar').hidden = !FIREBASE.databaseURL;
   $('lobEntrar').onclick = entrar;
-  return { sala };
+  return { sala, entrar };
 })();
 
 const red = (() => {
@@ -1133,6 +1134,7 @@ const red = (() => {
   }
 
   async function crear() {
+    await lobby.entrar(); // crear sala también te anota en el lobby para que tu sala salga en la lista
     try { await cargar(); } catch (e) { return estado(e.message); }
     const codigo = [...Array(5)].map(() => LETRAS[Math.random() * LETRAS.length | 0]).join('');
     r.host = true; yo = 0; nombres = [miNombre(), null, null, null];
@@ -1168,6 +1170,7 @@ const red = (() => {
   async function unir() {
     const codigo = $('redCodigo').value.trim().toUpperCase();
     if (codigo.length !== 5) return estado('El código tiene 5 letras');
+    await lobby.entrar();
     try { await cargar(); } catch (e) { return estado(e.message); }
     r.host = false; estado('Conectando…');
     peer = new Peer();
