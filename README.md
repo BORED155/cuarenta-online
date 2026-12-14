@@ -19,4 +19,4 @@ El juego de cartas tradicional de Ecuador, en parejas (4 jugadores), con amigos 
 
 - Foto de fondo del tema Fiestas de Quito: Plaza de San Francisco, Quito — Agencia de Noticias ANDES, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), vía Wikimedia Commons.
 - Escudo de Quito en el reverso de las cartas.
-- Lobby con Firebase Realtime Database; partidas entre navegadores con PeerJS.
+- Lobby con Firebase Realtime Database; también las jugadas de cada partida.

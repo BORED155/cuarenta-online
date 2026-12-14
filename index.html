@@ -1039,11 +1039,11 @@ function verMovimientos(ver) {
 $('verMov').onclick = () => verMovimientos($('log').hidden);
 try { verMovimientos(localStorage.getItem('movimientos') === 'si'); } catch { verMovimientos(false); }
 
-// Partida en línea entre 4 navegadores con PeerJS (WebRTC, sin servidor propio). Quien crea la sala es el anfitrión:
+// Partida en línea entre 4 navegadores, con mensajes por Firebase (ver red). Quien crea la sala es el anfitrión:
 // manda la semilla del mazo y cada navegador corre el mismo juego girado a su asiento; solo viajan las jugadas.
 // Los asientos vacíos (o de quien se desconecta) los juega la PC del anfitrión. Parejas: asientos 1 y 3 contra 2 y 4.
 // shortcut: cada navegador tiene el mazo entero (con las herramientas del navegador se podrían ver cartas ajenas); para torneos, mover el juego a un servidor.
-// Lobby en Firebase Realtime Database: quién está en la página y qué salas hay. La partida sigue por PeerJS.
+// Lobby en Firebase Realtime Database: quién está en la página y qué salas hay. Las jugadas también van por Firebase.
 // Proyecto Firebase cuarenta-online (cuenta leninsodu@gmail.com). Sin databaseURL no hay lobby.
 const FIREBASE = { databaseURL: 'https://cuarenta-online-a8960-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'cuarenta-online-a8960' };
 const lobby = (() => {
@@ -1095,21 +1095,32 @@ const lobby = (() => {
   }
   $('lobEntrar').hidden = !FIREBASE.databaseURL;
   $('lobEntrar').onclick = entrar;
-  return { sala, entrar };
+  return { sala, entrar, fb: () => db && [f, db] };
 })();
 
 const red = (() => {
-  const PRE = 'cuarenta-caida-limpia-', LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  let peer = null, conns = [], yo = 0, nombres = [null, null, null, null], cola = [], inicio = null;
+  // Antes iba celular a celular con PeerJS, pero con datos móviles casi nunca conectaba: ahora todo pasa por Firebase.
+  // Cada mensaje se escribe en partidas/<código>/msgs y todos los de la sala lo leen; quién sigue conectado, en .../gente.
+  const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let dentro = null, yoId = null, yo = 0, nombres = [null, null, null, null], ids = [null, null, null, null], cola = [], inicio = null, apagar = [];
   const r = { activa: false, host: false };
   const estado = t => { $('redEstado').textContent = t; };
   const g = j => (j + yo) % 4, l = gl => (gl - yo + 4) % 4; // asiento global <-> lugar en mi mesa (yo abajo = 0)
   const miNombre = () => $('redNombre').value.trim() || 'Jugador';
   const semilla = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const cargar = () => window.Peer ? Promise.resolve() : new Promise((ok, mal) => document.head.append(Object.assign(document.createElement('script'), {
-    src: 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', onload: ok, onerror: () => mal(new Error('Sin internet: no se pudo cargar la conexión'))
-  })));
-  const enviarTodos = (d, menos) => conns.forEach(c => c !== menos && c.open && c.send(d));
+  const cuatro = a => [0, 1, 2, 3].map(k => a?.[k] ?? null); // Firebase no guarda los null de un arreglo
+  const ruta = sub => { const [f, db] = lobby.fb(); return f.ref(db, `partidas/${r.codigo}` + (sub ? '/' + sub : '')); };
+  const enviarTodos = d => { const [f] = lobby.fb(); f.push(ruta('msgs'), { ...d, de: yoId }); };
+  // Escucha los mensajes que lleguen desde ahora (no los viejos de la sala).
+  function escuchar(alLlegar) {
+    const [f] = lobby.fb(), desde = f.push(ruta('msgs')).key;
+    apagar.push(f.onChildAdded(f.query(ruta('msgs'), f.orderByKey(), f.startAt(desde)), s => { const d = s.val(); if (d.de !== yoId) alLlegar(d); }));
+  }
+  async function conectar() {
+    await lobby.entrar();
+    if (lobby.fb()) return lobby.fb();
+    estado('Sin conexión con el servidor de salas'); return null;
+  }
 
   function lista() {
     if (r.host && r.codigo) lobby.sala(r.codigo, { anfitrion: nombres[0], jugadores: nombres.filter(Boolean).length, jugando: r.activa });
@@ -1119,80 +1130,74 @@ const red = (() => {
     })));
   }
   function controles() {
-    const dentro = !!peer;
-    for (const id of ['redCrear', 'redUnir', 'redNombre', 'redCodigo']) $(id).disabled = dentro;
-    $('redSalir').hidden = !dentro; $('redEmpezar').hidden = !(dentro && r.host);
-    for (const id of ['redWhatsapp', 'redEnlace', 'redCodigoGrande']) $(id).hidden = !(dentro && r.host && r.codigo);
+    const en = !!dentro;
+    for (const id of ['redCrear', 'redUnir', 'redNombre', 'redCodigo']) $(id).disabled = en;
+    $('redSalir').hidden = !en; $('redEmpezar').hidden = !(en && r.host);
+    for (const id of ['redWhatsapp', 'redEnlace', 'redCodigoGrande']) $(id).hidden = !(en && r.host && r.codigo);
     // En la sala manda el anfitrión: los demás no cambian modo, dificultad ni empiezan partidas.
-    for (const id of ['nueva', 'modo', 'nivel']) $(id).disabled = dentro && !r.host;
+    for (const id of ['nueva', 'modo', 'nivel']) $(id).disabled = en && !r.host;
     $('jugadores').disabled = r.activa;
-  }
-  function errorPeer(e) {
-    if (e.type === 'unavailable-id') { salir(); return crear(); } // el código ya existía: otro al azar
-    estado(e.type === 'peer-unavailable' ? 'No existe una sala con ese código (revisa las letras)' : e.type === 'network' || e.type === 'server-error' ? 'Sin conexión con el servidor de salas' : 'Error de conexión: ' + e.type);
-    if (!r.activa && (e.type === 'peer-unavailable' || !r.host)) salir(true);
   }
 
   async function crear() {
-    await lobby.entrar(); // crear sala también te anota en el lobby para que tu sala salga en la lista
-    try { await cargar(); } catch (e) { return estado(e.message); }
-    const codigo = [...Array(5)].map(() => LETRAS[Math.random() * LETRAS.length | 0]).join('');
-    r.host = true; yo = 0; nombres = [miNombre(), null, null, null];
-    peer = new Peer(PRE + codigo);
-    peer.on('error', errorPeer);
-    peer.on('open', () => {
-      $('redCodigo').value = codigo; r.codigo = codigo;
-      $('redCodigoGrande').textContent = codigo;
-      $('redWhatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(invitacion());
-      estado(`Sala ${codigo}. Pasa el código o el enlace; los asientos vacíos los juega la PC.`);
-      lista(); controles();
+    const fb = await conectar(); if (!fb) return;
+    const [f, db] = fb;
+    r.codigo = [...Array(5)].map(() => LETRAS[Math.random() * LETRAS.length | 0]).join('');
+    r.host = true; yo = 0; nombres = [miNombre(), null, null, null]; yoId = f.push(f.ref(db, 'x')).key; ids = [yoId, null, null, null];
+    dentro = true;
+    f.onDisconnect(f.ref(db, 'partidas/' + r.codigo)).remove();
+    escuchar(d => {
+      if (d.t === 'hola') {
+        const k = nombres.indexOf(null, 1);
+        if (k < 0 || r.activa) return enviarTodos({ t: 'llena', para: d.de });
+        ids[k] = d.de; nombres[k] = String(d.nombre).slice(0, 14);
+        enviarTodos({ t: 'asiento', s: k, para: d.de }); enviarTodos({ t: 'lista', nombres }); lista();
+      } else if (d.t === 'jugada' && ids.includes(d.de)) recibir(d);
     });
-    peer.on('connection', c => {
-      c.on('data', d => {
-        if (d.t === 'hola') {
-          const k = nombres.indexOf(null, 1);
-          if (k < 0 || r.activa) return c.send({ t: 'llena' });
-          c.asiento = k; nombres[k] = String(d.nombre).slice(0, 14); conns.push(c);
-          c.send({ t: 'asiento', s: k }); enviarTodos({ t: 'lista', nombres }); lista();
-        } else if (d.t === 'jugada' && c.asiento !== undefined) { enviarTodos(d, c); recibir(d); }
-      });
-      c.on('close', () => {
-        if (!conns.includes(c)) return;
-        conns = conns.filter(x => x !== c); nombres[c.asiento] = null;
-        enviarTodos({ t: 'lista', nombres }); lista();
-        estado(`Se fue un jugador: su asiento lo juega la PC`);
-        if (r.activa && !ocupado && st.turno === l(c.asiento)) turnoPC();
-      });
-    });
-    controles();
+    // Quien se va (cierra la página o pierde la conexión) desaparece de gente: su asiento lo juega la PC.
+    apagar.push(f.onChildRemoved(ruta('gente'), s => {
+      const k = ids.indexOf(s.key); if (k < 1) return;
+      ids[k] = null; nombres[k] = null;
+      enviarTodos({ t: 'lista', nombres }); lista();
+      estado('Se fue un jugador: su asiento lo juega la PC');
+      if (r.activa && !ocupado && st.turno === l(k)) turnoPC();
+    }));
+    $('redCodigo').value = r.codigo;
+    $('redCodigoGrande').textContent = r.codigo;
+    $('redWhatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(invitacion());
+    estado(`Sala ${r.codigo}. Pasa el código o el enlace; los asientos vacíos los juega la PC.`);
+    lista(); controles();
   }
 
   async function unir() {
     const codigo = $('redCodigo').value.trim().toUpperCase();
     if (codigo.length !== 5) return estado('El código tiene 5 letras');
-    await lobby.entrar();
-    try { await cargar(); } catch (e) { return estado(e.message); }
-    r.host = false; estado('Conectando…');
-    peer = new Peer();
-    peer.on('error', errorPeer);
-    peer.on('open', () => {
-      const c = peer.connect(PRE + codigo, { reliable: true });
-      conns = [c];
-      c.on('open', () => { c.send({ t: 'hola', nombre: miNombre() }); estado(`En la sala ${codigo}. Espera a que el anfitrión empiece.`); });
-      c.on('data', d => {
-        if (d.t === 'asiento') { yo = d.s; }
-        else if (d.t === 'lista') { nombres = d.nombres; lista(); }
-        else if (d.t === 'llena') { estado('La sala está llena o la partida ya empezó'); salir(true); }
-        else if (d.t === 'inicio') iniciar(d);
-        else if (d.t === 'jugada') recibir(d);
-      });
-      c.on('close', () => { if (peer) { estado('Se cortó la conexión con el anfitrión'); salir(true); } });
+    const fb = await conectar(); if (!fb) return;
+    const [f, db] = fb;
+    if (!(await f.get(f.ref(db, 'salas/' + codigo))).exists()) return estado('No existe una sala con ese código (revisa las letras)');
+    r.host = false; r.codigo = codigo; dentro = true; yoId = f.push(f.ref(db, 'x')).key;
+    estado('Conectando…');
+    escuchar(d => {
+      if (d.para && d.para !== yoId) return;
+      if (d.t === 'asiento') { yo = d.s; estado(`En la sala ${codigo}. Espera a que el anfitrión empiece.`); }
+      else if (d.t === 'lista') { nombres = cuatro(d.nombres); lista(); }
+      else if (d.t === 'llena') { estado('La sala está llena o la partida ya empezó'); salir(true); }
+      else if (d.t === 'inicio') iniciar(d);
+      else if (d.t === 'jugada') recibir(d);
     });
+    const yoRef = ruta('gente/' + yoId);
+    f.onDisconnect(yoRef).remove(); f.set(yoRef, miNombre());
+    let habia = false; // la sala desaparece cuando el anfitrión se va
+    apagar.push(f.onValue(f.ref(db, 'salas/' + codigo), s => {
+      if (s.exists()) habia = true;
+      else if (habia && dentro) { estado('Se cortó la conexión con el anfitrión'); salir(true); }
+    }));
+    enviarTodos({ t: 'hola', nombre: miNombre() });
     controles();
   }
 
   function iniciar(d) {
-    inicio = d; nombres = d.nombres; cola = []; r.activa = true;
+    inicio = d; nombres = cuatro(d.nombres); cola = []; r.activa = true;
     $('modo').value = d.modo; $('jugadores').value = '4';
     lista(); controles(); estado('¡Partida en línea!');
     nueva();
@@ -1201,8 +1206,13 @@ const red = (() => {
   function salir(callado) {
     const estaba = r.activa;
     if (r.host && r.codigo) lobby.sala(r.codigo, null);
-    const p = peer; peer = null; r.codigo = null; conns = []; r.activa = false; r.host = false; yo = 0; nombres = [null, null, null, null];
-    p?.destroy();
+    if (dentro && lobby.fb()) {
+      const [f] = lobby.fb();
+      apagar.forEach(fn => fn()); apagar = [];
+      if (r.host) { f.onDisconnect(ruta('')).cancel(); f.remove(ruta('')); }
+      else { f.onDisconnect(ruta('gente/' + yoId)).cancel(); f.remove(ruta('gente/' + yoId)); }
+    }
+    dentro = null; r.codigo = null; r.activa = false; r.host = false; yo = 0; nombres = [null, null, null, null]; ids = [null, null, null, null];
     $('redLista').hidden = true; controles();
     if (!callado) estado('');
     if (estaba) nueva(); // vuelve a jugar contra la PC
@@ -1224,7 +1234,7 @@ const red = (() => {
     },
     // Botón de partida nueva: en la sala solo el anfitrión reparte para todos.
     otra() {
-      if (!peer) return nueva();
+      if (!dentro) return nueva();
       if (!r.host) return;
       const d = { t: 'inicio', seed: Math.random() * 2 ** 31 | 0, modo: $('modo').value, nombres };
       enviarTodos(d); iniciar(d);
