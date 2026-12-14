@@ -37,7 +37,7 @@ select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;pad
 .lateral{flex:0 0 250px;display:flex;flex-direction:column;gap:10px;background:var(--panel);padding:14px;border-radius:16px;position:sticky;top:12px;backdrop-filter:blur(4px)}
 .lateral label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
 .lateral .ayuda{text-align:left;margin:0}
-.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea[open]{display:flex}.enlinea>*+*{margin-top:8px}.enlinea summary{font-weight:700;cursor:pointer}.enlinea input{width:100%;box-sizing:border-box}.codigo-sala{font-size:2rem;font-weight:800;letter-spacing:.25em;text-align:center;margin:0;user-select:all}.iconos-sala{display:flex;gap:14px;justify-content:center}.boton-icono{border-radius:50%;width:52px;height:52px;padding:0;display:grid;place-items:center;box-shadow:0 2px 6px #0004}.boton-icono[hidden]{display:none}.boton-icono:hover,.boton-icono:focus-visible{transform:scale(1.08)}.boton-wa{background:#25d366;color:#fff}#redLista{margin:0;padding-left:1.2em;text-align:left}
+.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea-titulo{margin:0;font-size:1rem}#redEstado:empty,.iconos-sala:not(:has(>:not([hidden]))){display:none}.enlinea>*+*{margin-top:8px}.enlinea input{width:100%;box-sizing:border-box}.codigo-sala{font-size:2rem;font-weight:800;letter-spacing:.25em;text-align:center;margin:0;user-select:all}.iconos-sala{display:flex;gap:14px;justify-content:center}.boton-icono{border-radius:50%;width:52px;height:52px;padding:0;display:grid;place-items:center;box-shadow:0 2px 6px #0004}.boton-icono[hidden]{display:none}.boton-icono:hover,.boton-icono:focus-visible{transform:scale(1.08)}.boton-wa{background:#25d366;color:#fff}#redLista{margin:0;padding-left:1.2em;text-align:left}
 .tablero{flex:1;min-width:0}
 .marcador{display:flex;gap:10px}
 .tablero>.marcador,.tablero>#mazo{grid-column:1/-1;width:100%}.tablero>.marcador{margin-top:14px;max-width:480px}
@@ -164,7 +164,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 #msg{min-height:1.4em;font-size:.95rem;max-width:720px;font-weight:600;color:var(--acento);text-align:center}
 #log{width:100%;font-size:.85rem;white-space:pre-line;max-height:220px;overflow:auto;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 10px;line-height:1.5}
 .etq{font-size:.8rem;opacity:.75;text-align:center}
-@media (max-width:760px){.juego{flex-direction:column;align-items:stretch}.lateral{position:static;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lateral select{min-width:0;width:100%}.lateral label:has(#jugadores),.lateral label:has(#nivel){grid-column:1/-1}.lateral .marcador,.lateral #mazo,.lateral @media (max-width:420px){.carta{font-size:13px}.zona{padding:7px}.mesa{padding:8px}}
+@media (max-width:760px){.juego{flex-direction:column;align-items:stretch}.enlinea{grid-column:1/-1}.lateral{position:static;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lateral select{min-width:0;width:100%}.lateral label:has(#jugadores),.lateral label:has(#nivel){grid-column:1/-1}.lateral .marcador,.lateral #mazo,.lateral @media (max-width:420px){.carta{font-size:13px}.zona{padding:7px}.mesa{padding:8px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}.sello.ver,.dice.ver{animation:none;opacity:1}}
 </style>
 </head>
@@ -183,8 +183,8 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 <div class="viva">¡VIVA QUITO! · FIESTAS DE QUITO</div>
 <div class="juego">
 <aside class="lateral">
-  <details class="enlinea" id="enLinea">
-    <summary>Jugar en línea (4 personas)</summary>
+  <div class="enlinea" id="enLinea">
+    <h3 class="enlinea-titulo">Jugar en línea (4 personas)</h3>
     <label>Tu nombre <input id="redNombre" maxlength="14" autocomplete="nickname"></label>
     <button id="lobEntrar" class="sec" hidden>Entrar al lobby</button>
     <div id="lobby" class="lobby" hidden>
@@ -192,8 +192,8 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
       <h4>Salas</h4><ul id="lobSalas"></ul>
     </div>
     <button id="redCrear">Crear sala</button>
-    <label>Código de la sala <input id="redCodigo" maxlength="5" autocapitalize="characters" placeholder="Ej: K7P2M"></label>
-    <button id="redUnir" class="sec">Unirme</button>
+    <label hidden>Código de la sala <input id="redCodigo" maxlength="5" autocapitalize="characters" placeholder="Ej: K7P2M"></label>
+    <button id="redUnir" class="sec" hidden>Unirme</button>
     <p id="redEstado" class="etq" aria-live="polite"></p>
     <ol id="redLista" class="etq" hidden></ol>
     <p id="redCodigoGrande" class="codigo-sala" hidden></p>
@@ -201,7 +201,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <a id="redWhatsapp" class="boton-wa boton-icono" target="_blank" rel="noopener" aria-label="Mandar invitación por WhatsApp" title="Mandar por WhatsApp" hidden><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.3-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.2 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></a></div>
     <button id="redEmpezar" hidden>Empezar partida</button>
     <button id="redSalir" class="sec" hidden>Salir de la sala</button>
-  </details>
+  </div>
   <label>Tema
     <select id="tema">
       <option value="quito">Fiestas de Quito día</option>
@@ -1254,7 +1254,7 @@ const red = (() => {
   // Quien abre el enlace de invitación entra solo si ya tiene nombre guardado; si no, se le pide el nombre.
   const sala = new URLSearchParams(location.search).get('sala');
   if (sala) {
-    $('redCodigo').value = sala.toUpperCase(); $('enLinea').open = true;
+    $('redCodigo').value = sala.toUpperCase();
     if ($('redNombre').value.trim()) unir(); else { estado('Escribe tu nombre y toca "Unirme"'); $('redNombre').focus(); }
   }
   controles();
