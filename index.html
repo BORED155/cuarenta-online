@@ -6,7 +6,6 @@
 <title>40 Caída y Limpia Online</title>
 <style>
 :root{--base:#1f6b3a;--fondo:radial-gradient(circle at 50% 40%,#2a8a4c,#1f6b3a 60%,#0f3d20);--texto:#f3f1e7;--carta:#fffdf6;--rojo:#c0262d;--negro:#1b1b1b;--acento:#f2c14e;--panel:rgba(0,0,0,.25);--linea:rgba(255,255,255,.25);--dorso:#fff url(img/dorso-normal.jpg) center/cover no-repeat;--radio:8px;--sombra:0 1px 0 rgba(0,0,0,.15),0 2px 3px rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.3);--fieltro:radial-gradient(circle,#30a05a,#1c6a39);--madera:#6b3f1d;--madera-claro:#a8693a;--madera-oscuro:#3a200d}
-[data-tema=moderno]{--base:#0f172a;--fondo:linear-gradient(160deg,#0f172a,#1e293b);--texto:#e2e8f0;--carta:#f8fafc;--rojo:#e11d48;--negro:#0f172a;--acento:#22d3ee;--panel:rgba(148,163,184,.12);--linea:rgba(34,211,238,.35);--dorso:#111 url(img/dorso-moderno.jpg) center/cover no-repeat;--radio:14px;--sombra:0 2px 4px rgba(0,0,0,.3),0 10px 24px rgba(0,0,0,.45);--fieltro:linear-gradient(145deg,#1e293b,#111827);--madera:#334155;--madera-claro:#64748b;--madera-oscuro:#0f172a}
 [data-tema=quito]{--base:#0b1a4a;--fondo:linear-gradient(180deg,rgba(4,10,42,.35),rgba(4,10,42,.15) 45%,rgba(4,10,42,.8)),url(img/fiestas-dia.jpg) center 35%/cover no-repeat;--texto:#fff;--carta:#fffaf0;--rojo:#d6232a;--negro:#10204a;--acento:#ffd23f;--panel:rgba(214,35,42,.55);--linea:rgba(255,210,63,.6);--dorso:url(img/escudo-quito.png) center/64% auto no-repeat,linear-gradient(90deg,#3d8fd6 0 25%,#d52b1e 25% 75%,#3d8fd6 75%);--fieltro:radial-gradient(circle,#2a62c4,#123a8c);--madera:#9b1d22;--madera-claro:#d0453b;--madera-oscuro:#4f0b0e}
 [data-tema=quito][data-noche=true]{--panel:rgba(29,79,163,.6);--fondo:linear-gradient(180deg,rgba(4,10,42,.35),rgba(4,10,42,.15) 45%,rgba(4,10,42,.8)),url(img/fiestas-noche.jpg) center 35%/cover no-repeat}
 *{box-sizing:border-box}
@@ -28,11 +27,6 @@ body{margin:0;min-height:100vh;background:var(--fondo);background-color:var(--ba
 .vic-caja button{min-width:220px;font-size:1rem;padding:10px 18px;animation:vicSube .6s 1.3s both}
 .vic-caja button.sec{color:#fff}
 .credito{display:none;font-size:.7rem;opacity:.7;margin:0}
-.musica{border:1px solid var(--linea);border-radius:12px;padding:10px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
-.musica summary{font-weight:700;font-size:.85rem;cursor:pointer}
-.musica .etq{text-align:left;margin:0}
-.musica input[type=search]{width:100%;border:0;border-radius:8px;padding:8px;background:var(--carta);color:var(--negro)}
-#musRadio{display:flex;flex-direction:column;gap:6px}
 [hidden]{display:none!important}
 [data-tema=quito] .credito{display:block}
 select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;padding:8px}
@@ -113,7 +107,8 @@ button{background:var(--acento);color:var(--negro);border:0;border-radius:8px;pa
 .ct-lado{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:150px}
 .ct-lado h4{margin:0;font-size:1.05rem}
 .historia h3{margin:8px 0 0;font-size:1.05rem}
-.historia p{opacity:1;font-size:.95rem;line-height:1.5}
+.historia p,.historia li{opacity:1;font-size:.95rem;line-height:1.5}
+.par-botones{display:flex;gap:8px}.par-botones button{flex:1}
 .ct-pila{position:relative;width:58px;height:82px}
 .ct-pila .carta{position:absolute;left:0;top:0;font-size:13px}
 .ct-contadas .carta{animation:contar .32s ease-out}
@@ -168,8 +163,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 #msg{min-height:1.4em;font-size:.95rem;max-width:720px;font-weight:600;color:var(--acento);text-align:center}
 #log{width:100%;font-size:.85rem;white-space:pre-line;max-height:220px;overflow:auto;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 10px;line-height:1.5}
 .etq{font-size:.8rem;opacity:.75;text-align:center}
-@media (max-width:760px){.juego{flex-direction:column;align-items:stretch}.lateral{position:static;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lateral select{min-width:0;width:100%}.lateral label:has(#jugadores),.lateral label:has(#nivel){grid-column:1/-1}.lateral .marcador,.lateral #mazo,.lateral .musica,.lateral .enlinea{grid-column:1/-1}.lateral .ayuda{display:none}.lateral #verMov,.lateral #log{grid-column:1/-1}.dice{font-size:.85em}.zona{width:min(calc(100vw - 32px - var(--lados,0px)),64vh,640px)}}
-@media (max-width:420px){.carta{font-size:13px}.zona{padding:7px}.mesa{padding:8px}}
+@media (max-width:760px){.juego{flex-direction:column;align-items:stretch}.lateral{position:static;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lateral select{min-width:0;width:100%}.lateral label:has(#jugadores),.lateral label:has(#nivel){grid-column:1/-1}.lateral .marcador,.lateral #mazo,.lateral @media (max-width:420px){.carta{font-size:13px}.zona{padding:7px}.mesa{padding:8px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}.sello.ver,.dice.ver{animation:none;opacity:1}}
 </style>
 </head>
@@ -204,29 +198,23 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
   </details>
   <label>Tema
     <select id="tema">
-      <option value="normal">Normal</option>
-      <option value="moderno">Moderno</option>
       <option value="quito">Fiestas de Quito día</option>
       <option value="quito-noche">Fiestas de Quito noche</option>
     </select>
   </label>
-  <label>Modo
+  <label hidden>Modo
     <select id="modo" title="Clásico: ronda 4, en 38 no cuenta el cartón · Todo 2: ronda 2, desde 30 no cuenta el cartón">
       <option value="clasico">Clásico</option>
-      <option value="todo2">Todo 2</option>
     </select>
     <small id="modoInfo" class="etq"></small>
   </label>
-  <label>Jugadores
+  <label hidden>Jugadores
     <select id="jugadores">
-      <option value="2">2 jugadores (uno contra uno)</option>
       <option value="4">4 jugadores (dos contra dos)</option>
     </select>
   </label>
-  <label>Dificultad
-    <select id="nivel" title="Cómo juegan los rivales; tu compañero siempre juega como Avispado">
-      <option value="facil">Fácil (Mushpo)</option>
-      <option value="medio">Medio (Entrenadito te veo)</option>
+  <label hidden>Dificultad
+    <select id="nivel">
       <option value="dificil">Difícil (Avispado)</option>
     </select>
   </label>
@@ -234,27 +222,11 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <input id="vel" type="range" min="0.5" max="3" step="0.25" value="1" title="Más a la derecha, la computadora juega y cuenta más rápido">
   </label>
   <button id="nueva">Nueva partida</button>
-  <button id="sonido" class="sec" aria-pressed="true">Sonido: sí</button>
-  <button id="canelasBtn" class="sec" aria-pressed="true">Haber las canelas: sí</button>
+  <div class="par-botones"><button id="sonido" class="sec" aria-pressed="true">Sonido: sí</button>
+  <button id="canelasBtn" class="sec" aria-pressed="true">Haber las canelas: sí</button></div>
+  <button id="abrirReglas" class="sec">Reglas del juego</button>
   <button id="abrirHistoria" class="sec">Historia del 40 y de Quito</button>
   <button id="abrirConfig" class="sec">Configuración</button>
-  <details class="musica" id="musicaPanel" open>
-    <summary>Música de fondo</summary>
-    <button id="musBoton" class="sec" aria-pressed="false">Poner música</button>
-    <label>Volumen <input id="musVol" type="range" min="0" max="1" step="0.05"></label>
-    <label id="musFuenteEt">Fuente
-      <select id="musFuente">
-        <option value="mix">El Chulla Quiteño</option>
-        <option value="radio">Radio en línea</option>
-      </select>
-    </label>
-    <p id="musLocal" class="etq">El Chulla Quiteño</p>
-    <div id="musRadio">
-      <label>Emisora <select id="radioSel"></select></label>
-      <input id="radioBuscar" type="search" placeholder="Buscar otra emisora…" aria-label="Buscar emisora por nombre">
-    </div>
-    <p id="musEstado" class="etq" aria-live="polite"></p>
-  </details>
   <p class="etq ayuda">Pasa el mouse sobre una carta de tu mano para ver qué levanta. La carta resaltada en la mesa es la última del rival (caída).</p>
   <button id="verMov" class="sec" aria-expanded="false" aria-controls="log">Ver movimientos</button>
   <div id="log" hidden></div>
@@ -325,6 +297,29 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <h3>Las Fiestas de Quito</h3>
     <p>Cada diciembre Quito celebra su fundación española como San Francisco de Quito, el 6 de diciembre de 1534. Las fiestas, como se conocen hoy, empezaron a organizarse a fines de la década de 1950 y con el tiempo se volvieron la gran celebración de la ciudad.</p>
     <p>Son días de chivas con banda de pueblo recorriendo la ciudad, desfiles, serenatas, la elección de la Reina de Quito, coches de madera, conciertos y el canelazo caliente (el de "¡Haber las canelas!"). Suenan pasillos y canciones como "El Chulla Quiteño", y en muchos barrios no faltan los campeonatos de Cuarenta.</p>
+    <div class="cfg-botones"><button value="cancel">Cerrar</button></div>
+  </form>
+</dialog>
+<dialog id="reglas" class="historia" aria-labelledby="regTitulo">
+  <form method="dialog">
+    <h2 id="regTitulo">Reglas del juego</h2>
+    <p>Se juega en parejas, tú y tu compañero (el de enfrente) contra los otros dos. Gana la primera pareja que llega a <b>40 puntos</b>.</p>
+    <h3>Las cartas</h3>
+    <p>Baraja de 40 cartas: del As al 7 y J, Q, K (se quitan 8, 9 y 10). Cada uno recibe 5 cartas y juega una por turno, en sentido del reloj. Cuando todos se quedan sin cartas se reparte otra vez, hasta acabar el mazo.</p>
+    <h3>Cómo se levanta</h3>
+    <ul>
+      <li><b>Igual:</b> una carta levanta la de su mismo número en la mesa.</li>
+      <li><b>Suma:</b> del As al 7, una carta levanta dos de la mesa que sumen su valor (un 5 levanta 2 y 3). J, Q y K no suman.</li>
+      <li><b>Escalera:</b> después de levantar, te llevas también las que siguen en orden (con un 5: el 6, el 7, la J…).</li>
+      <li>Si no levantas nada, tu carta se queda en la mesa.</li>
+    </ul>
+    <h3>Puntos</h3>
+    <ul>
+      <li><b>Caída (2):</b> levantar con la misma carta que acaba de botar el rival.</li>
+      <li><b>Limpia (2):</b> dejar la mesa vacía.</li>
+      <li><b>Ronda (4):</b> recibir tres cartas del mismo número. <b>Cuatro iguales</b> ganan la partida.</li>
+      <li><b>Cartón:</b> al acabar el mazo, la pareja con 20 cartas o más suma 6 puntos, y 2 más por cada 2 cartas desde ahí (21 o 22 cartas = 8). Con 38 puntos o más el cartón ya no cuenta.</li>
+    </ul>
     <div class="cfg-botones"><button value="cancel">Cerrar</button></div>
   </form>
 </dialog>
@@ -922,95 +917,18 @@ const fuegos = (() => {
   };
 })();
 
-// Música de fondo: el mix local en el tema Fiestas de Quito y radio por internet (radio-browser.info) en los otros.
-const musica = (() => {
-  const a = new Audio(), MIX = 'musica/chulla-quiteno.mp3';
-  const cfg = { on: false, vol: .5, radio: '', nombre: '', fuenteQuito: 'mix' };
-  try { Object.assign(cfg, JSON.parse(localStorage.getItem('musica'))); } catch {}
-  const guardar = () => { try { localStorage.setItem('musica', JSON.stringify(cfg)); } catch {} };
-  const quito = () => document.documentElement.dataset.tema === 'quito';
-  // En Fiestas de Quito se elige mix o radio. La versión publicada en internet no trae el mix: ahí solo hay radio.
-  let hayMix = true;
-  const mix = () => quito() && hayMix && cfg.fuenteQuito !== 'radio';
-  const estado = t => { $('musEstado').textContent = t; };
-  const volumen = () => { a.volume = cfg.vol; };
-  a.onwaiting = () => estado('Cargando…');
-  a.onplaying = () => estado('Sonando: ' + (mix() ? 'El Chulla Quiteño' : cfg.nombre));
-  a.onerror = () => { if (cfg.on) estado(mix() ? 'No se encontró el mix' : 'Esta emisora no responde, elige otra'); };
-
-  function sonar() {
-    $('musFuenteEt').hidden = !quito() || !hayMix; $('musLocal').hidden = !mix(); $('musRadio').hidden = mix();
-    $('musBoton').textContent = cfg.on ? 'Pausar música' : 'Poner música';
-    $('musBoton').setAttribute('aria-pressed', cfg.on);
-    const src = mix() ? MIX : cfg.radio;
-    if (!cfg.on || !src) { a.pause(); estado(cfg.on && !src ? 'Elige una emisora' : ''); return; }
-    if (a.dataset.src !== src) { a.src = src; a.dataset.src = src; a.loop = mix(); }
-    volumen();
-    a.play().catch(() => estado('Toca "Poner música" para empezar'));
-  }
-
-  // Sin búsqueda: las emisoras de Ecuador más votadas. Las HLS (.m3u8) no suenan en un <audio> normal.
-  async function buscar(q) {
-    const filtro = q ? 'name=' + encodeURIComponent(q) : 'countrycode=EC';
-    for (const srv of ['de1', 'fi1', 'de2']) {
-      try {
-        const r = await fetch(`https://${srv}.api.radio-browser.info/json/stations/search?${filtro}&order=votes&reverse=true&hidebroken=true&limit=40`);
-        // En una página https el navegador bloquea las emisoras http: solo se listan las seguras.
-        const lista = (await r.json()).filter(s => !s.hls && (location.protocol === 'https:' ? /^https:/ : /^https?:/).test(s.url_resolved));
-        $('radioSel').replaceChildren(new Option('— Elige una emisora —', ''), ...lista.map(s => new Option(s.name.trim(), s.url_resolved)));
-        if (cfg.radio) {
-          if (![...$('radioSel').options].some(o => o.value === cfg.radio)) $('radioSel').add(new Option(cfg.nombre, cfg.radio), 1);
-          $('radioSel').value = cfg.radio;
-        }
-        if (!lista.length) estado('No encontré emisoras con ese nombre');
-        return;
-      } catch {}
-    }
-    estado('Sin internet: no se pudo cargar la lista de emisoras');
-  }
-
-  $('musVol').value = cfg.vol;
-  $('musFuente').value = cfg.fuenteQuito;
-  $('musFuente').onchange = () => { cfg.fuenteQuito = $('musFuente').value; guardar(); sonar(); };
-  $('musVol').oninput = () => { cfg.vol = +$('musVol').value; volumen(); guardar(); };
-  $('musBoton').onclick = () => { cfg.on = !cfg.on; guardar(); sonar(); };
-  $('radioSel').onchange = () => {
-    cfg.radio = $('radioSel').value; cfg.nombre = $('radioSel').selectedOptions[0].text;
-    if (cfg.radio) cfg.on = true;
-    guardar(); sonar();
-  };
-  let espera;
-  $('radioBuscar').oninput = () => { clearTimeout(espera); espera = setTimeout(() => buscar($('radioBuscar').value.trim()), 500); };
-  // El navegador no deja sonar sin que la persona toque algo: si la música quedó encendida, arranca al primer clic.
-  addEventListener('pointerdown', () => { if (cfg.on && a.paused) sonar(); }, { once: true });
-  buscar('');
-  fetch(MIX, { method: 'HEAD' }).then(r => { hayMix = r.ok; sonar(); }).catch(() => { hayMix = false; sonar(); });
-  return { sonar };
-})();
-
 function tema(t) {
-  // Día y noche son el mismo tema Quito (música, fuegos, banderines); solo cambia la imagen de fondo.
+  // Día y noche son el mismo tema Quito (fuegos, banderines); solo cambia la imagen de fondo.
   document.documentElement.dataset.tema = t === 'quito-noche' ? 'quito' : t;
   document.documentElement.dataset.noche = t === 'quito-noche';
   fuegos.poner(t.startsWith('quito'));
-  musica.sonar();
   try { localStorage.setItem('tema', t); } catch {}
 }
-try { $('tema').value = localStorage.getItem('tema') || 'normal'; } catch {}
-tema($('tema').value || 'normal');
+try { $('tema').value = localStorage.getItem('tema') || 'quito'; } catch {}
+if (!$('tema').value) $('tema').value = 'quito'; // temas viejos guardados (normal, moderno) ya no existen
+tema($('tema').value);
 $('tema').onchange = () => tema($('tema').value);
 
-// Cambiar de modo empieza una partida nueva.
-try { $('modo').value = localStorage.getItem('modo') || 'clasico'; } catch {}
-if (!$('modo').value) $('modo').value = 'clasico';
-$('modo').onchange = () => { try { localStorage.setItem('modo', $('modo').value); } catch {} red.otra(); };
-try { $('jugadores').value = localStorage.getItem('jugadores') || '2'; } catch {}
-if (!$('jugadores').value) $('jugadores').value = '2';
-$('jugadores').onchange = () => { try { localStorage.setItem('jugadores', $('jugadores').value); } catch {} nueva(); };
-// La dificultad se aplica desde la siguiente jugada de la PC, sin reiniciar la partida.
-try { $('nivel').value = localStorage.getItem('nivel') || 'medio'; } catch {}
-if (!$('nivel').value) $('nivel').value = 'medio';
-$('nivel').onchange = () => { try { localStorage.setItem('nivel', $('nivel').value); } catch {} };
 
 function botonSonido() { $('sonido').textContent = 'Sonido: ' + (audio.on ? 'sí' : 'no'); $('sonido').setAttribute('aria-pressed', audio.on); }
 $('sonido').onclick = () => { audio.on = !audio.on; botonSonido(); };
@@ -1075,6 +993,7 @@ const llenarFrases = f => document.querySelectorAll('#cfgFrases .cfg-fila').forE
   resumen(fila);
 });
 $('abrirHistoria').onclick = () => $('historia').showModal();
+$('abrirReglas').onclick = () => $('reglas').showModal();
 $('abrirConfig').onclick = () => {
   llenarFrases(FRASES);
   $('config').showModal();
@@ -1103,8 +1022,6 @@ function celebrarVictoria() {
 $('vicOtra').onclick = () => { $('victoria').hidden = true; red.otra(); };
 $('vicCerrar').onclick = () => { $('victoria').hidden = true; };
 
-// En el celular la sección de música empieza cerrada para que la mesa quede más arriba.
-if (matchMedia('(max-width: 760px)').matches) $('musicaPanel').open = false;
 
 // Botón para ver u ocultar los movimientos de la mesa (se recuerda).
 function verMovimientos(ver) {
