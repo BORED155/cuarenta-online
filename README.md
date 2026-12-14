@@ -1,13 +1,15 @@
-# Cuarenta
+# 40 Caída y Limpia Online
 
-El juego de cartas tradicional de Ecuador, en el navegador: 1 contra 1 o en parejas (4 jugadores) contra la computadora.
+El juego de cartas tradicional de Ecuador, en parejas (4 jugadores), con amigos por internet o contra la computadora.
 
-**Jugar:** https://bored155.github.io/cuarenta/
+**Jugar:** https://bored155.github.io/cuarenta-online/
+
+- Lobby: ves quién está conectado y las salas creadas, y entras con un clic. Los asientos vacíos los juega la PC.
 
 - Caída, limpia, ronda, escalera y suma; puedes elegir cómo levantar cuando hay varias formas.
 - Cartón contado como en la mesa ("Taita y mama se fue a misa…"), tantos con fósforos y perros con cartas boca abajo.
-- Modos Clásico y Todo 2, y tres dificultades: Mushpo, Entrenadito te veo y Avispado.
-- Temas Normal, Moderno y Fiestas de Quito, frases quiteñas editables y radio en línea.
+- Modo clásico, rivales en dificultad Avispado, botón con las reglas del juego.
+- Tema Fiestas de Quito de día y de noche, frases quiteñas editables.
 
 ## En la computadora
 
@@ -17,4 +19,4 @@ El juego de cartas tradicional de Ecuador, en el navegador: 1 contra 1 o en pare
 
 - Foto de fondo del tema Fiestas de Quito: Plaza de San Francisco, Quito — Agencia de Noticias ANDES, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), vía Wikimedia Commons.
 - Escudo de Quito en el reverso de las cartas.
-- Lista de radios: [radio-browser.info](https://www.radio-browser.info/).
+- Lobby con Firebase Realtime Database; partidas entre navegadores con PeerJS.
