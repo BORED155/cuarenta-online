@@ -37,7 +37,7 @@ select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;pad
 .lateral{flex:0 0 250px;display:flex;flex-direction:column;gap:10px;background:var(--panel);padding:14px;border-radius:16px;position:sticky;top:12px;backdrop-filter:blur(4px)}
 .lateral label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
 .lateral .ayuda{text-align:left;margin:0}
-.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea-titulo{margin:0;font-size:1rem}#crearSala{border-top:1px solid var(--linea);padding-top:12px}#redEstado:empty,.iconos-sala:not(:has(>:not([hidden]))){display:none}.enlinea>*+*{margin-top:8px}.enlinea input{width:100%;box-sizing:border-box}.codigo-sala{font-size:2rem;font-weight:800;letter-spacing:.25em;text-align:center;margin:0;user-select:all}.iconos-sala{display:flex;gap:14px;justify-content:center}.boton-icono{border-radius:50%;width:52px;height:52px;padding:0;display:grid;place-items:center;box-shadow:0 2px 6px #0004}.boton-icono[hidden]{display:none}.boton-icono:hover,.boton-icono:focus-visible{transform:scale(1.08)}.boton-wa{background:#25d366;color:#fff}#redLista{margin:0;padding-left:1.2em;text-align:left}
+.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea-titulo{margin:0;font-size:1rem}#redEstado:empty{display:none}.enlinea>*+*{margin-top:8px}.enlinea input{width:100%;box-sizing:border-box}#redLista{margin:0;padding-left:1.2em;text-align:left}
 .tablero{flex:1;min-width:0}
 .marcador{display:flex;gap:10px}
 .tablero>.marcador,.tablero>#mazo{grid-column:1/-1;width:100%}.tablero>.marcador{margin-top:14px;max-width:480px}
@@ -106,7 +106,7 @@ button{background:var(--acento);color:var(--negro);border:0;border-radius:8px;pa
 .ct-lados{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;width:100%}
 .ct-lado{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:150px}
 .ct-lado h4{margin:0;font-size:1.05rem}
-.lobby h4{margin:4px 0 2px;font-size:.85rem}.lobby ul{list-style:none;margin:0;padding:0;font-size:.85rem;display:flex;flex-direction:column;gap:4px}.lobby li{display:flex;align-items:center;justify-content:space-between;gap:6px}.lobby li button{padding:4px 10px;font-size:.8rem}
+.lobby h4{margin:4px 0 2px;font-size:.85rem}.lobby{display:flex;flex-direction:column;gap:8px}.lobby ul{list-style:none;margin:0;padding:0;font-size:.85rem;display:flex;flex-direction:column;gap:4px}.lobby li{display:flex;align-items:center;justify-content:space-between;gap:6px}.lobby li button{padding:4px 10px;font-size:.8rem}
 .historia h3{margin:8px 0 0;font-size:1.05rem}
 .historia p,.historia li{opacity:1;font-size:.95rem;line-height:1.5}
 .par-botones{display:flex;gap:8px}.par-botones button{flex:1}
@@ -184,27 +184,21 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 <div class="juego">
 <aside class="lateral">
   <div class="enlinea" id="enLinea">
-    <h3 class="enlinea-titulo">Lobby (en línea, 4 personas)</h3>
+    <h3 class="enlinea-titulo">Jugar en línea (4 personas)</h3>
     <label>Tu nombre <input id="redNombre" maxlength="14" autocomplete="nickname"></label>
     <button id="lobEntrar" hidden>Entrar al lobby</button>
-    <div id="lobby" class="lobby" hidden>
-      <h4>Conectados</h4><ul id="lobGente"></ul>
-      <h4>Salas</h4><ul id="lobSalas"></ul>
-    </div>
     <p id="redEstado" class="etq" aria-live="polite"></p>
-  </div>
-  <div class="enlinea" id="crearSala" hidden>
-    <h3 id="salaTitulo" class="enlinea-titulo">Crear sala</h3>
-    <label id="salaNombreEt">Nombre de la sala <input id="salaNombre" maxlength="20" placeholder="Ej: Los del barrio"></label>
-    <button id="redCrear">Crear sala</button>
-    <label hidden>Código de la sala <input id="redCodigo" maxlength="5" autocapitalize="characters" placeholder="Ej: K7P2M"></label>
-    <button id="redUnir" class="sec" hidden>Unirme</button>
-    <ol id="redLista" class="etq" hidden></ol>
-    <p id="redCodigoGrande" class="codigo-sala" hidden></p>
-    <div class="iconos-sala"><button id="redEnlace" class="boton-icono" aria-label="Copiar enlace de la sala" title="Copiar enlace" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
-    <a id="redWhatsapp" class="boton-wa boton-icono" target="_blank" rel="noopener" aria-label="Mandar invitación por WhatsApp" title="Mandar por WhatsApp" hidden><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.3-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.2 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></a></div>
-    <button id="redEmpezar" hidden>Empezar partida</button>
-    <button id="redSalir" class="sec" hidden>Salir de la sala</button>
+    <div id="lobby" class="lobby" hidden>
+      <h4>En el lobby</h4><ul id="lobGente"></ul>
+      <label id="salaNombreEt">Nombre de la sala <input id="salaNombre" maxlength="20" placeholder="Ej: Los del barrio"></label>
+      <button id="redCrear">Crear sala</button>
+      <h4>Salas en línea</h4><ul id="lobSalas"></ul>
+      <h4 id="salaTitulo" hidden>Tu sala</h4>
+      <ol id="redLista" class="etq" hidden></ol>
+      <button id="redEmpezar" hidden>Empezar partida</button>
+      <button id="redSalir" class="sec" hidden>Salir de la sala</button>
+    </div>
+    <input id="redCodigo" hidden><button id="redUnir" hidden></button><!-- el botón Entrar de cada sala usa estos dos -->
   </div>
   <label>Tema
     <select id="tema">
@@ -1091,7 +1085,7 @@ const lobby = (() => {
         return li(`${v.nombre || 'Sala de ' + v.anfitrion} (${v.anfitrion}) · ${v.jugadores}/4${v.jugando ? ' · jugando' : ''}`, b);
       }) : [li('Nadie ha creado una sala todavía')]);
     });
-    $('lobEntrar').hidden = true; $('lobby').hidden = false; $('redNombre').disabled = true; $('crearSala').hidden = false;
+    $('lobEntrar').hidden = true; $('lobby').hidden = false; $('redNombre').disabled = true;
     $('redEstado').textContent = 'Estás en el lobby: entra a una sala o crea la tuya';
   }
   // El anfitrión publica su sala (o la quita con null). Solo si esta persona está en el lobby.
@@ -1140,9 +1134,8 @@ const red = (() => {
   function controles() {
     const en = !!dentro;
     for (const id of ['redCrear', 'redUnir', 'redCodigo']) $(id).disabled = en;
-    $('salaTitulo').textContent = en ? 'Tu sala' : 'Crear sala'; $('salaNombreEt').hidden = $('redCrear').hidden = en;
+    $('salaTitulo').hidden = !en; $('salaNombreEt').hidden = $('redCrear').hidden = en;
     $('redSalir').hidden = !en; $('redEmpezar').hidden = !(en && r.host);
-    for (const id of ['redWhatsapp', 'redEnlace', 'redCodigoGrande']) $(id).hidden = !(en && r.host && r.codigo);
     // En la sala manda el anfitrión: los demás no cambian modo, dificultad ni empiezan partidas.
     for (const id of ['nueva', 'modo', 'nivel']) $(id).disabled = en && !r.host;
     $('jugadores').disabled = r.activa;
@@ -1173,9 +1166,7 @@ const red = (() => {
       if (r.activa && !ocupado && st.turno === l(k)) turnoPC();
     }));
     $('redCodigo').value = r.codigo;
-    $('redCodigoGrande').textContent = r.codigo;
-    $('redWhatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(invitacion());
-    estado(`Sala ${r.codigo}. Pasa el código o el enlace; los asientos vacíos los juega la PC.`);
+    estado('Sala creada: espera a que entren tus amigos. Los asientos vacíos los juega la PC.');
     controles(); lista(); // controles antes: al publicar la sala el lobby se redibuja y no debe ofrecer "Entrar" a la propia
   }
 
@@ -1257,16 +1248,8 @@ const red = (() => {
   $('redUnir').onclick = unir;
   $('redEmpezar').onclick = () => r.otra();
   $('redSalir').onclick = () => salir();
-  const enlace = () => location.origin + location.pathname + '?sala=' + r.codigo;
-  const invitacion = () => `¡Juguemos Cuarenta! Entra a mi sala: ${enlace()} (código ${r.codigo})`;
-  $('redEnlace').onclick = () => navigator.clipboard?.writeText(enlace()).then(() => estado('Enlace copiado: pégalo en el chat'), () => estado(enlace()));
-  $('redNombre').onkeydown = $('redCodigo').onkeydown = e => { if (e.key === 'Enter' && $('redCodigo').value.trim()) unir(); };
-  // Quien abre el enlace de invitación entra solo si ya tiene nombre guardado; si no, se le pide el nombre.
-  const sala = new URLSearchParams(location.search).get('sala');
-  if (sala) {
-    $('redCodigo').value = sala.toUpperCase();
-    if ($('redNombre').value.trim()) unir(); else { estado('Escribe tu nombre y toca "Unirme"'); $('redNombre').focus(); }
-  }
+  $('redNombre').onkeydown = e => { if (e.key === 'Enter') $('lobEntrar').click(); };
+  $('salaNombre').onkeydown = e => { if (e.key === 'Enter') crear(); };
   controles();
   return r;
 })();
