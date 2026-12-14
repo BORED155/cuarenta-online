@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Servidor local del Cuarenta: sirve el juego en http://127.0.0.1:8740/ (solo en esta computadora).
+"""Servidor local del Cuarenta: sirve el juego en http://127.0.0.1:8741/ (solo en esta computadora).
 
 Se usa un servidor y no el archivo directo para que las frases y opciones guardadas sigan en el mismo sitio.
 """
@@ -7,7 +7,7 @@ import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-PUERTO = 8740
+PUERTO = 8741
 
 
 class Manejador(SimpleHTTPRequestHandler):

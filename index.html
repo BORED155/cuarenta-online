@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cuarenta</title>
+<title>40 Caída y Limpia Online</title>
 <style>
 :root{--base:#1f6b3a;--fondo:radial-gradient(circle at 50% 40%,#2a8a4c,#1f6b3a 60%,#0f3d20);--texto:#f3f1e7;--carta:#fffdf6;--rojo:#c0262d;--negro:#1b1b1b;--acento:#f2c14e;--panel:rgba(0,0,0,.25);--linea:rgba(255,255,255,.25);--dorso:#fff url(img/dorso-normal.jpg) center/cover no-repeat;--radio:8px;--sombra:0 1px 0 rgba(0,0,0,.15),0 2px 3px rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.3);--fieltro:radial-gradient(circle,#30a05a,#1c6a39);--madera:#6b3f1d;--madera-claro:#a8693a;--madera-oscuro:#3a200d}
 [data-tema=moderno]{--base:#0f172a;--fondo:linear-gradient(160deg,#0f172a,#1e293b);--texto:#e2e8f0;--carta:#f8fafc;--rojo:#e11d48;--negro:#0f172a;--acento:#22d3ee;--panel:rgba(148,163,184,.12);--linea:rgba(34,211,238,.35);--dorso:#111 url(img/dorso-moderno.jpg) center/cover no-repeat;--radio:14px;--sombra:0 2px 4px rgba(0,0,0,.3),0 10px 24px rgba(0,0,0,.45);--fieltro:linear-gradient(145deg,#1e293b,#111827);--madera:#334155;--madera-claro:#64748b;--madera-oscuro:#0f172a}
@@ -43,6 +43,7 @@ select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;pad
 .lateral{flex:0 0 250px;display:flex;flex-direction:column;gap:10px;background:var(--panel);padding:14px;border-radius:16px;position:sticky;top:12px;backdrop-filter:blur(4px)}
 .lateral label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
 .lateral .ayuda{text-align:left;margin:0}
+.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea[open]{display:flex}.enlinea>*+*{margin-top:8px}.enlinea summary{font-weight:700;cursor:pointer}.enlinea input{width:100%;box-sizing:border-box}#redLista{margin:0;padding-left:1.2em;text-align:left}
 .tablero{flex:1;min-width:0}
 .marcador{display:flex;gap:10px}
 .tablero>.marcador,.tablero>#mazo{grid-column:1/-1;width:100%}.tablero>.marcador{margin-top:14px;max-width:480px}
@@ -167,7 +168,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 #msg{min-height:1.4em;font-size:.95rem;max-width:720px;font-weight:600;color:var(--acento);text-align:center}
 #log{width:100%;font-size:.85rem;white-space:pre-line;max-height:220px;overflow:auto;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 10px;line-height:1.5}
 .etq{font-size:.8rem;opacity:.75;text-align:center}
-@media (max-width:760px){.juego{flex-direction:column;align-items:stretch}.lateral{position:static;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lateral select{min-width:0;width:100%}.lateral label:has(#jugadores),.lateral label:has(#nivel){grid-column:1/-1}.lateral .marcador,.lateral #mazo,.lateral .musica{grid-column:1/-1}.lateral .ayuda{display:none}.lateral #verMov,.lateral #log{grid-column:1/-1}.dice{font-size:.85em}.zona{width:min(calc(100vw - 32px - var(--lados,0px)),64vh,640px)}}
+@media (max-width:760px){.juego{flex-direction:column;align-items:stretch}.lateral{position:static;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lateral select{min-width:0;width:100%}.lateral label:has(#jugadores),.lateral label:has(#nivel){grid-column:1/-1}.lateral .marcador,.lateral #mazo,.lateral .musica,.lateral .enlinea{grid-column:1/-1}.lateral .ayuda{display:none}.lateral #verMov,.lateral #log{grid-column:1/-1}.dice{font-size:.85em}.zona{width:min(calc(100vw - 32px - var(--lados,0px)),64vh,640px)}}
 @media (max-width:420px){.carta{font-size:13px}.zona{padding:7px}.mesa{padding:8px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}.sello.ver,.dice.ver{animation:none;opacity:1}}
 </style>
@@ -187,6 +188,18 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 <div class="viva">¡VIVA QUITO! · FIESTAS DE QUITO</div>
 <div class="juego">
 <aside class="lateral">
+  <details class="enlinea" id="enLinea">
+    <summary>Jugar en línea (4 personas)</summary>
+    <label>Tu nombre <input id="redNombre" maxlength="14" autocomplete="nickname"></label>
+    <button id="redCrear">Crear sala</button>
+    <label>Código de la sala <input id="redCodigo" maxlength="5" autocapitalize="characters" placeholder="Ej: K7P2M"></label>
+    <button id="redUnir" class="sec">Unirme</button>
+    <p id="redEstado" class="etq" aria-live="polite"></p>
+    <ol id="redLista" class="etq" hidden></ol>
+    <button id="redCopiar" class="sec" hidden>Copiar enlace de invitación</button>
+    <button id="redEmpezar" hidden>Empezar partida</button>
+    <button id="redSalir" class="sec" hidden>Salir de la sala</button>
+  </details>
   <label>Tema
     <select id="tema">
       <option value="normal">Normal</option>
@@ -313,7 +326,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <div class="cfg-botones"><button value="cancel">Cerrar</button></div>
   </form>
 </dialog>
-<script src="juego.js?v=20261214e"></script>
+<script src="juego.js?v=20261214o1"></script>
 <script>
 let st, timer = null, ocupado = false, ultimoMsg = '';
 const $ = id => document.getElementById(id);
@@ -727,7 +740,8 @@ function contarCarton() {
 
 // Muestra la carta lanzada en la mesa, resalta lo que levanta con su explicación y luego se lleva las cartas.
 // En caída la carta gira un segundo, se para y aparece el sello "¡CAÍDA!".
-function hacer(j, i, eleccion) {
+function hacer(j, i, eleccion, remota) {
+  if (red.activa && !remota) red.enviar(j, i, eleccion); // antes de jugar: la mesa aún está como la ven los demás
   quitarOcio();
   ocupado = true; clearTimeout(apuro);
   const antes = [...st.mesa], rondasAntes = st.rondas.length, ult = ultimaRival(st, j);
@@ -801,6 +815,11 @@ function hacer(j, i, eleccion) {
 const nivelPC = j => st.n === 4 && j === 2 ? (Math.random() < st.capacidad ? 'dificil' : 'medio') : $('nivel').value;
 
 function turnoPC() {
+  if (st.fin === null && st.turno !== 0 && red.activa) {
+    const d = red.siguiente(); // jugada que llegó de otro navegador
+    if (d) { ocupado = true; timer = setTimeout(() => hacer(st.turno, d.i, d.e && d.e.map(k => st.mesa[k]), true), T(300)); return render(); }
+    if (!red.juegaPC(st.turno)) return render(); // le toca a otra persona: se espera su jugada
+  }
   if (st.fin === null && st.turno !== 0) {
     ocupado = true;
     const j = st.turno, [k, levanta] = decidir(st, j, nivelPC(j)), ult = ultimaRival(st, j);
@@ -826,7 +845,7 @@ function nueva() {
   clearTimeout(timer); clearTimeout(apuro); conteoId++; $('conteo').hidden = true; $('victoria').hidden = true; ocupado = false; eligiendo = null; ultimoMsg = ''; cartonPendiente = [0, 0];
   anterior = null; vistos = {}; racha = { eq: -1, n: 0 }; levantoMano = [false, false]; secas = [0, 0];
   $('dice').className = 'dice'; $('sello').className = 'sello';
-  st = nuevaPartida(Math.random, $('modo').value, +$('jugadores').value);
+  st = red.activa ? red.partida() : nuevaPartida(Math.random, $('modo').value, +$('jugadores').value);
   mostrados[0] = mostrados[1] = null; // redibuja el marcador desde cero
   $('modoInfo').textContent = `La ronda vale ${st.reglas.ronda}; ${$('modo').value === 'todo2' ? 'desde' : 'en'} ${st.reglas.sinCarton} el cartón ya no cuenta.`;
   st.capacidad = 0.7 + Math.random() * 0.3;
@@ -982,7 +1001,7 @@ $('tema').onchange = () => tema($('tema').value);
 // Cambiar de modo empieza una partida nueva.
 try { $('modo').value = localStorage.getItem('modo') || 'clasico'; } catch {}
 if (!$('modo').value) $('modo').value = 'clasico';
-$('modo').onchange = () => { try { localStorage.setItem('modo', $('modo').value); } catch {} nueva(); };
+$('modo').onchange = () => { try { localStorage.setItem('modo', $('modo').value); } catch {} red.otra(); };
 try { $('jugadores').value = localStorage.getItem('jugadores') || '2'; } catch {}
 if (!$('jugadores').value) $('jugadores').value = '2';
 $('jugadores').onchange = () => { try { localStorage.setItem('jugadores', $('jugadores').value); } catch {} nueva(); };
@@ -1079,7 +1098,7 @@ function celebrarVictoria() {
     $('vicOtra').focus();
   }, T(1300)); // deja ver la última jugada y la frase
 }
-$('vicOtra').onclick = () => { $('victoria').hidden = true; nueva(); };
+$('vicOtra').onclick = () => { $('victoria').hidden = true; red.otra(); };
 $('vicCerrar').onclick = () => { $('victoria').hidden = true; };
 
 // En el celular la sección de música empieza cerrada para que la mesa quede más arriba.
@@ -1095,7 +1114,153 @@ function verMovimientos(ver) {
 $('verMov').onclick = () => verMovimientos($('log').hidden);
 try { verMovimientos(localStorage.getItem('movimientos') === 'si'); } catch { verMovimientos(false); }
 
-$('nueva').onclick = nueva;
+// Partida en línea entre 4 navegadores con PeerJS (WebRTC, sin servidor propio). Quien crea la sala es el anfitrión:
+// manda la semilla del mazo y cada navegador corre el mismo juego girado a su asiento; solo viajan las jugadas.
+// Los asientos vacíos (o de quien se desconecta) los juega la PC del anfitrión. Parejas: asientos 1 y 3 contra 2 y 4.
+// shortcut: cada navegador tiene el mazo entero (con las herramientas del navegador se podrían ver cartas ajenas); para torneos, mover el juego a un servidor.
+const red = (() => {
+  const PRE = 'cuarenta-caida-limpia-', LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let peer = null, conns = [], yo = 0, nombres = [null, null, null, null], cola = [], inicio = null;
+  const r = { activa: false, host: false };
+  const estado = t => { $('redEstado').textContent = t; };
+  const g = j => (j + yo) % 4, l = gl => (gl - yo + 4) % 4; // asiento global <-> lugar en mi mesa (yo abajo = 0)
+  const miNombre = () => $('redNombre').value.trim() || 'Jugador';
+  const semilla = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const cargar = () => window.Peer ? Promise.resolve() : new Promise((ok, mal) => document.head.append(Object.assign(document.createElement('script'), {
+    src: 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', onload: ok, onerror: () => mal(new Error('Sin internet: no se pudo cargar la conexión'))
+  })));
+  const enviarTodos = (d, menos) => conns.forEach(c => c !== menos && c.open && c.send(d));
+
+  function lista() {
+    $('redLista').hidden = false;
+    $('redLista').replaceChildren(...nombres.map((n, k) => Object.assign(document.createElement('li'), {
+      textContent: `${n ?? 'PC (asiento libre)'}${k === yo ? ' (tú)' : ''} · pareja ${k % 2 ? 'B' : 'A'}`
+    })));
+  }
+  function controles() {
+    const dentro = !!peer;
+    for (const id of ['redCrear', 'redUnir', 'redNombre', 'redCodigo']) $(id).disabled = dentro;
+    $('redSalir').hidden = !dentro; $('redEmpezar').hidden = !(dentro && r.host); $('redCopiar').hidden = !(dentro && r.host);
+    // En la sala manda el anfitrión: los demás no cambian modo, dificultad ni empiezan partidas.
+    for (const id of ['nueva', 'modo', 'nivel']) $(id).disabled = dentro && !r.host;
+    $('jugadores').disabled = r.activa;
+  }
+  function errorPeer(e) {
+    if (e.type === 'unavailable-id') { salir(); return crear(); } // el código ya existía: otro al azar
+    estado(e.type === 'peer-unavailable' ? 'No existe una sala con ese código (revisa las letras)' : e.type === 'network' || e.type === 'server-error' ? 'Sin conexión con el servidor de salas' : 'Error de conexión: ' + e.type);
+    if (!r.activa && (e.type === 'peer-unavailable' || !r.host)) salir(true);
+  }
+
+  async function crear() {
+    try { await cargar(); } catch (e) { return estado(e.message); }
+    const codigo = [...Array(5)].map(() => LETRAS[Math.random() * LETRAS.length | 0]).join('');
+    r.host = true; yo = 0; nombres = [miNombre(), null, null, null];
+    peer = new Peer(PRE + codigo);
+    peer.on('error', errorPeer);
+    peer.on('open', () => {
+      $('redCodigo').value = codigo; r.codigo = codigo;
+      estado(`Sala ${codigo}. Pasa el código o el enlace; los asientos vacíos los juega la PC.`);
+      lista(); controles();
+    });
+    peer.on('connection', c => {
+      c.on('data', d => {
+        if (d.t === 'hola') {
+          const k = nombres.indexOf(null, 1);
+          if (k < 0 || r.activa) return c.send({ t: 'llena' });
+          c.asiento = k; nombres[k] = String(d.nombre).slice(0, 14); conns.push(c);
+          c.send({ t: 'asiento', s: k }); enviarTodos({ t: 'lista', nombres }); lista();
+        } else if (d.t === 'jugada' && c.asiento !== undefined) { enviarTodos(d, c); recibir(d); }
+      });
+      c.on('close', () => {
+        if (!conns.includes(c)) return;
+        conns = conns.filter(x => x !== c); nombres[c.asiento] = null;
+        enviarTodos({ t: 'lista', nombres }); lista();
+        estado(`Se fue un jugador: su asiento lo juega la PC`);
+        if (r.activa && !ocupado && st.turno === l(c.asiento)) turnoPC();
+      });
+    });
+    controles();
+  }
+
+  async function unir() {
+    const codigo = $('redCodigo').value.trim().toUpperCase();
+    if (codigo.length !== 5) return estado('El código tiene 5 letras');
+    try { await cargar(); } catch (e) { return estado(e.message); }
+    r.host = false; estado('Conectando…');
+    peer = new Peer();
+    peer.on('error', errorPeer);
+    peer.on('open', () => {
+      const c = peer.connect(PRE + codigo, { reliable: true });
+      conns = [c];
+      c.on('open', () => { c.send({ t: 'hola', nombre: miNombre() }); estado(`En la sala ${codigo}. Espera a que el anfitrión empiece.`); });
+      c.on('data', d => {
+        if (d.t === 'asiento') { yo = d.s; }
+        else if (d.t === 'lista') { nombres = d.nombres; lista(); }
+        else if (d.t === 'llena') { estado('La sala está llena o la partida ya empezó'); salir(true); }
+        else if (d.t === 'inicio') iniciar(d);
+        else if (d.t === 'jugada') recibir(d);
+      });
+      c.on('close', () => { if (peer) { estado('Se cortó la conexión con el anfitrión'); salir(true); } });
+    });
+    controles();
+  }
+
+  function iniciar(d) {
+    inicio = d; nombres = d.nombres; cola = []; r.activa = true;
+    $('modo').value = d.modo; $('jugadores').value = '4';
+    lista(); controles(); estado('¡Partida en línea!');
+    nueva();
+  }
+  function recibir(d) { cola.push(d); if (r.activa && !ocupado) turnoPC(); }
+  function salir(callado) {
+    const estaba = r.activa;
+    const p = peer; peer = null; conns = []; r.activa = false; r.host = false; yo = 0; nombres = [null, null, null, null];
+    p?.destroy();
+    $('redLista').hidden = true; controles();
+    if (!callado) estado('');
+    if (estaba) nueva(); // vuelve a jugar contra la PC
+  }
+
+  Object.assign(r, {
+    // Partida de este navegador: mismo mazo que todos, girada para que yo esté abajo.
+    partida() {
+      const p = nuevaPartida(semilla(inicio.seed), inicio.modo, 4, yo);
+      p.nombres = p.nombres.map((n, j) => j === 0 ? 'Tú' : nombres[g(j)] ?? 'PC ' + n);
+      return p;
+    },
+    // La próxima jugada llegada, si es de quien tiene el turno.
+    siguiente() { return cola.length && l(cola[0].g) === st.turno ? cola.shift() : null; },
+    juegaPC: j => r.host && nombres[g(j)] === null,
+    enviar(j, i, eleccion) {
+      const d = { t: 'jugada', g: g(j), i, e: eleccion ? eleccion.map(c => st.mesa.indexOf(c)) : null };
+      enviarTodos(d);
+    },
+    // Botón de partida nueva: en la sala solo el anfitrión reparte para todos.
+    otra() {
+      if (!peer) return nueva();
+      if (!r.host) return;
+      const d = { t: 'inicio', seed: Math.random() * 2 ** 31 | 0, modo: $('modo').value, nombres };
+      enviarTodos(d); iniciar(d);
+    }
+  });
+
+  try { $('redNombre').value = localStorage.getItem('nombre') || ''; } catch {}
+  $('redNombre').onchange = () => { try { localStorage.setItem('nombre', miNombre()); } catch {} };
+  $('redCrear').onclick = crear;
+  $('redUnir').onclick = unir;
+  $('redEmpezar').onclick = () => r.otra();
+  $('redSalir').onclick = () => salir();
+  $('redCopiar').onclick = () => {
+    const url = location.origin + location.pathname + '?sala=' + r.codigo;
+    navigator.clipboard?.writeText(url).then(() => estado('Enlace copiado: ' + url), () => estado(url));
+  };
+  const sala = new URLSearchParams(location.search).get('sala');
+  if (sala) { $('redCodigo').value = sala.toUpperCase(); $('enLinea').open = true; estado('Escribe tu nombre y toca "Unirme"'); }
+  controles();
+  return r;
+})();
+
+$('nueva').onclick = () => red.otra();
 nueva();
 
 // Sin tocar nada 1 minuto: sale en la mesa una de estas animaciones al azar y se queda hasta que alguien toque o juegue.

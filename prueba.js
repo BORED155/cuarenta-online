@@ -132,3 +132,23 @@ console.log('OK');
   assert(dm > .6, 'difícil debe ganarle a medio: ' + dm);
   console.log(`OK niveles (medio vs fácil ${Math.round(mf * 100)}%, difícil vs medio ${Math.round(dm * 100)}%)`);
 }
+
+// En línea: 4 navegadores con la misma semilla, cada uno girado a su asiento, deben ver la misma partida.
+{
+  const semilla = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  for (let g = 0; g < 50; g++) {
+    const todos = [0, 1, 2, 3].map(s => J.nuevaPartida(semilla(g), 'clasico', 4, s));
+    const [a] = todos;
+    for (let n = 0; a.fin === null && n < 5000; n++) {
+      const j = a.turno, [i, t] = J.decidir(a, j, 'medio'), e = t.map(c => a.mesa.indexOf(c)), mano = [...a.manos[j]];
+      todos.forEach((p, s) => {
+        const l = (j - s + 4) % 4;
+        assert.equal(p.turno, l);
+        assert.deepStrictEqual(p.manos[l], mano);
+        J.jugar(p, l, i, e.map(k => p.mesa[k]));
+      });
+    }
+    todos.forEach((p, s) => assert.deepStrictEqual(s % 2 ? [...p.pts].reverse() : p.pts, a.pts));
+  }
+  console.log('OK en línea');
+}

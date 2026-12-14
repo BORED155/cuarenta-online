@@ -41,13 +41,14 @@ function opciones(carta, mesa, preferida) {
 // Lo que levanta por defecto (la primera forma).
 const captura = (carta, mesa, preferida) => opciones(carta, mesa, preferida)[0] || [];
 
-function nuevaPartida(rnd = Math.random, modo = 'clasico', n = 2) {
+// rot: en línea cada navegador se ve como jugador 0; rot es su asiento y gira quién reparte para que todos vean el mismo reparto.
+function nuevaPartida(rnd = Math.random, modo = 'clasico', n = 2, rot = 0) {
   const st = {
     rnd, n, reglas: REGLAS[modo] || REGLAS.clasico,
     nombres: n === 4 ? ['Tú', 'Rival 1', 'Compañero', 'Rival 2'] : ['Tú', 'PC'],
     equipos: n === 4 ? ['Nosotros', 'Ellos'] : ['Tú', 'PC'],
     pts: [0, 0], carton: [0, 0], mazo: [], mesa: [], manos: Array.from({ length: n }, () => []),
-    ultima: null, turno: 0, repartidor: n - 2, fin: null, log: [], rondas: []
+    ultima: null, turno: 0, repartidor: ((n - 2 - rot) % n + n) % n, fin: null, log: [], rondas: []
   };
   nuevoMazo(st); // pasa el reparto al siguiente: reparte n-1 y el jugador 0 es mano
   return st;
@@ -214,7 +215,7 @@ function ayuda(st, j, queda, limpian, miCarton) {
 // "Mushpo": casi siempre lanza cualquier carta; a veces sí ve la buena jugada.
 function jugadaFacil(st, j) {
   const mano = st.manos[j];
-  const i = st.rnd() < .35 ? elegir(st, j) : Math.floor(st.rnd() * mano.length);
+  const i = Math.random() < .35 ? elegir(st, j) : Math.floor(Math.random() * mano.length); // no st.rnd: en línea ese azar es solo del mazo y debe ser igual en todos
   return [i, captura(mano[i], st.mesa, ultimaRival(st, j))];
 }
 
