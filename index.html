@@ -43,7 +43,7 @@ select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;pad
 .lateral{flex:0 0 250px;display:flex;flex-direction:column;gap:10px;background:var(--panel);padding:14px;border-radius:16px;position:sticky;top:12px;backdrop-filter:blur(4px)}
 .lateral label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
 .lateral .ayuda{text-align:left;margin:0}
-.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea[open]{display:flex}.enlinea>*+*{margin-top:8px}.enlinea summary{font-weight:700;cursor:pointer}.enlinea input{width:100%;box-sizing:border-box}#redLista{margin:0;padding-left:1.2em;text-align:left}
+.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea[open]{display:flex}.enlinea>*+*{margin-top:8px}.enlinea summary{font-weight:700;cursor:pointer}.enlinea input{width:100%;box-sizing:border-box}.codigo-sala{font-size:2rem;font-weight:800;letter-spacing:.25em;text-align:center;margin:0;user-select:all}.boton-wa{background:#25d366;color:#fff;border-radius:8px;padding:8px 14px;font-weight:600;text-align:center;text-decoration:none}#redLista{margin:0;padding-left:1.2em;text-align:left}
 .tablero{flex:1;min-width:0}
 .marcador{display:flex;gap:10px}
 .tablero>.marcador,.tablero>#mazo{grid-column:1/-1;width:100%}.tablero>.marcador{margin-top:14px;max-width:480px}
@@ -196,7 +196,9 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <button id="redUnir" class="sec">Unirme</button>
     <p id="redEstado" class="etq" aria-live="polite"></p>
     <ol id="redLista" class="etq" hidden></ol>
-    <button id="redCopiar" class="sec" hidden>Copiar enlace de invitación</button>
+    <p id="redCodigoGrande" class="codigo-sala" hidden></p>
+    <button id="redCopiar" hidden>Invitar amigos</button>
+    <a id="redWhatsapp" class="boton-wa" target="_blank" rel="noopener" hidden>Mandar por WhatsApp</a>
     <button id="redEmpezar" hidden>Empezar partida</button>
     <button id="redSalir" class="sec" hidden>Salir de la sala</button>
   </details>
@@ -1140,7 +1142,8 @@ const red = (() => {
   function controles() {
     const dentro = !!peer;
     for (const id of ['redCrear', 'redUnir', 'redNombre', 'redCodigo']) $(id).disabled = dentro;
-    $('redSalir').hidden = !dentro; $('redEmpezar').hidden = !(dentro && r.host); $('redCopiar').hidden = !(dentro && r.host);
+    $('redSalir').hidden = !dentro; $('redEmpezar').hidden = !(dentro && r.host);
+    for (const id of ['redCopiar', 'redWhatsapp', 'redCodigoGrande']) $(id).hidden = !(dentro && r.host && r.codigo);
     // En la sala manda el anfitrión: los demás no cambian modo, dificultad ni empiezan partidas.
     for (const id of ['nueva', 'modo', 'nivel']) $(id).disabled = dentro && !r.host;
     $('jugadores').disabled = r.activa;
@@ -1159,6 +1162,8 @@ const red = (() => {
     peer.on('error', errorPeer);
     peer.on('open', () => {
       $('redCodigo').value = codigo; r.codigo = codigo;
+      $('redCodigoGrande').textContent = codigo;
+      $('redWhatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(invitacion());
       estado(`Sala ${codigo}. Pasa el código o el enlace; los asientos vacíos los juega la PC.`);
       lista(); controles();
     });
@@ -1214,7 +1219,7 @@ const red = (() => {
   function recibir(d) { cola.push(d); if (r.activa && !ocupado) turnoPC(); }
   function salir(callado) {
     const estaba = r.activa;
-    const p = peer; peer = null; conns = []; r.activa = false; r.host = false; yo = 0; nombres = [null, null, null, null];
+    const p = peer; peer = null; r.codigo = null; conns = []; r.activa = false; r.host = false; yo = 0; nombres = [null, null, null, null];
     p?.destroy();
     $('redLista').hidden = true; controles();
     if (!callado) estado('');
@@ -1250,12 +1255,20 @@ const red = (() => {
   $('redUnir').onclick = unir;
   $('redEmpezar').onclick = () => r.otra();
   $('redSalir').onclick = () => salir();
-  $('redCopiar').onclick = () => {
-    const url = location.origin + location.pathname + '?sala=' + r.codigo;
-    navigator.clipboard?.writeText(url).then(() => estado('Enlace copiado: ' + url), () => estado(url));
+  const enlace = () => location.origin + location.pathname + '?sala=' + r.codigo;
+  const invitacion = () => `¡Juguemos Cuarenta! Entra a mi sala: ${enlace()} (código ${r.codigo})`;
+  // En el celular abre el menú de compartir (WhatsApp, Telegram…); en la computadora copia la invitación.
+  $('redCopiar').onclick = async () => {
+    if (navigator.share) { try { return await navigator.share({ title: 'Cuarenta en línea', text: invitacion(), url: enlace() }); } catch (e) { if (e.name === 'AbortError') return; } }
+    navigator.clipboard?.writeText(invitacion()).then(() => estado('Invitación copiada: pégala en el chat'), () => estado(enlace()));
   };
+  $('redNombre').onkeydown = $('redCodigo').onkeydown = e => { if (e.key === 'Enter' && $('redCodigo').value.trim()) unir(); };
+  // Quien abre el enlace de invitación entra solo si ya tiene nombre guardado; si no, se le pide el nombre.
   const sala = new URLSearchParams(location.search).get('sala');
-  if (sala) { $('redCodigo').value = sala.toUpperCase(); $('enLinea').open = true; estado('Escribe tu nombre y toca "Unirme"'); }
+  if (sala) {
+    $('redCodigo').value = sala.toUpperCase(); $('enLinea').open = true;
+    if ($('redNombre').value.trim()) unir(); else { estado('Escribe tu nombre y toca "Unirme"'); $('redNombre').focus(); }
+  }
   controles();
   return r;
 })();
