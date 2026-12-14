@@ -106,7 +106,7 @@ button{background:var(--acento);color:var(--negro);border:0;border-radius:8px;pa
 .ct-lados{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;width:100%}
 .ct-lado{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:150px}
 .ct-lado h4{margin:0;font-size:1.05rem}
-.lobby h4{margin:4px 0 2px;font-size:.85rem}.lobby{display:flex;flex-direction:column;gap:8px}.lobby ul{list-style:none;margin:0;padding:0;font-size:.85rem;display:flex;flex-direction:column;gap:4px}.lobby li{display:flex;align-items:center;justify-content:space-between;gap:6px}.lobby li button{padding:4px 10px;font-size:.8rem}
+.lobby h4{margin:4px 0 2px;font-size:.85rem}.lobby{display:flex;flex-direction:column;gap:8px}#salaNombreEt{margin-top:18px}.lobby ul{list-style:none;margin:0;padding:8px 10px;border:1px solid var(--linea);border-radius:16px;min-height:110px;max-height:190px;overflow:auto;box-sizing:border-box;font-size:.85rem;display:flex;flex-direction:column;gap:4px}.lobby li{display:flex;align-items:center;justify-content:space-between;gap:6px}.lobby li button{padding:4px 10px;font-size:.8rem}
 .historia h3{margin:8px 0 0;font-size:1.05rem}
 .historia p,.historia li{opacity:1;font-size:.95rem;line-height:1.5}
 .par-botones{display:flex;gap:8px}.par-botones button{flex:1}
@@ -188,11 +188,11 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <label>Tu nombre <input id="redNombre" maxlength="14" autocomplete="nickname"></label>
     <button id="lobEntrar" hidden>Entrar al lobby</button>
     <p id="redEstado" class="etq" aria-live="polite"></p>
-    <div id="lobby" class="lobby" hidden>
-      <h4>En el lobby</h4><ul id="lobGente"></ul>
+    <div id="lobby" class="lobby">
+      <h4>Personas en el lobby</h4><ul id="lobGente"></ul>
       <label id="salaNombreEt">Nombre de la sala <input id="salaNombre" maxlength="20" placeholder="Ej: Los del barrio"></label>
       <button id="redCrear">Crear sala</button>
-      <h4>Salas en línea</h4><ul id="lobSalas"></ul>
+      <h4>Lista de salas activas</h4><ul id="lobSalas"></ul>
       <h4 id="salaTitulo" hidden>Tu sala</h4>
       <ol id="redLista" class="etq" hidden></ol>
       <button id="redEmpezar" hidden>Empezar partida</button>
