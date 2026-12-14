@@ -6,6 +6,8 @@ const nombre = v => ({ 1: 'A', 8: 'J', 9: 'Q', 10: 'K' })[v] || String(v);
 // y si la cuenta termina en impar se suma uno más (21 cartas = 8 puntos).
 const puntosCarton = n => n >= 20 ? 2 * Math.ceil((n - 14) / 2) : 0;
 // Clásico: ronda 4 y en 38 el cartón no cuenta. Todo 2: ronda 2 y desde 30 el cartón no cuenta.
+// En 38 solo se sale con caída: la limpia y la ronda ya no suman (el cartón tampoco, ver sinCarton).
+const SOLO_CAIDA = 38;
 const REGLAS = { clasico: { ronda: 4, sinCarton: 38 }, todo2: { ronda: 2, sinCarton: 30 } };
 
 function barajar(rnd) {
@@ -83,6 +85,7 @@ function repartir(st) {
     for (const c of st.manos[j]) cuenta[c.v] = (cuenta[c.v] || 0) + 1;
     const r = Object.keys(cuenta).find(v => cuenta[v] >= 3);
     if (r && cuenta[r] === 4) { st.cuatroIguales = j; sumar(st, j, 40 - st.pts[j % 2], `Cuatro ${nombre(+r)} (gana)`); } // 4 iguales: gana la partida
+    else if (r && st.pts[j % 2] >= SOLO_CAIDA) st.log.push(`${st.nombres[j]}: ronda de ${nombre(+r)} no cuenta, en ${st.pts[j % 2]} solo se sale con caída`);
     else if (r) { st.rondas.push(j); sumar(st, j, st.reglas.ronda, `Ronda de ${nombre(+r)}`); }
   }
   st.turno = mano;
@@ -112,7 +115,8 @@ function jugar(st, j, idx, eleccion) {
     jugada.caida = ult !== null && ult.v === carta.v && tomadas.includes(ult); // por suma o escalera no es caída
     jugada.limpia = st.mesa.length === 0;
     if (jugada.caida) sumar(st, j, 2, `Caída con ${nombre(carta.v)}`);
-    if (jugada.limpia) sumar(st, j, 2, 'Limpia');
+    if (jugada.limpia && st.pts[j % 2] >= SOLO_CAIDA) { if (st.fin === null) st.log.push(`${st.nombres[j]}: limpia no cuenta, en ${st.pts[j % 2]} solo se sale con caída`); }
+    else if (jugada.limpia) sumar(st, j, 2, 'Limpia');
     st.ultima = null;
   } else {
     st.mesa.push(carta);
@@ -170,6 +174,7 @@ function jugadaSabia(st, j) {
   const ult = ultimaRival(st, j), eq = j % 2;
   // El cartón vale menos cerca del final: en sinCarton ya no cuenta, ni el mío ni el del rival.
   const miCarton = st.pts[eq] >= st.reglas.sinCarton ? 0 : 0.15, suCarton = st.pts[1 - eq] >= st.reglas.sinCarton ? 0 : 0.15;
+  const miLimpia = st.pts[eq] >= SOLO_CAIDA ? 0 : 2, suLimpia = st.pts[1 - eq] >= SOLO_CAIDA ? 0 : 2;
   let mejor = [0, []], max = -Infinity;
   st.manos[j].forEach((carta, i) => {
     const ops = opciones(carta, st.mesa, ult);
@@ -178,19 +183,19 @@ function jugadaSabia(st, j) {
       let s = 0;
       if (t.length) {
         if (ult && ult.v === carta.v && t.includes(ult)) s += 2;
-        if (!queda.length) s += 2;
+        if (!queda.length) s += miLimpia;
         s += (t.length + 1) * miCarton; // cartón: unos 2 puntos por cada 14 cartas
       } else queda.push(carta);
       if (queda.length) {
         const limpian = [];
         for (let v = 1; v <= 10; v++) if (opciones({ v }, queda).some(o => o.length === queda.length)) limpian.push(v);
-        s -= 2 * probTiene(st, j, limpian);
+        s -= suLimpia * probTiene(st, j, limpian);
         if (!t.length) s -= 2 * probTiene(st, j, [carta.v]); // caída sobre la carta que boto
         // Lo que el rival se llevaría para su cartón: la mejor captura que le dejo, por la chance de tener esa carta.
         let lleva = 0;
         for (let v = 1; v <= 10; v++) { const o = opciones({ v }, queda); if (o.length) lleva = Math.max(lleva, (Math.max(...o.map(x => x.length)) + 1) * probTiene(st, j, [v])); }
         s -= lleva * suCarton;
-        if (st.n === 4) s += ayuda(st, j, queda, limpian, miCarton);
+        if (st.n === 4) s += ayuda(st, j, queda, limpian, miCarton, miLimpia);
       }
       if (s > max) { max = s; mejor = [i, t]; }
     }
@@ -201,9 +206,9 @@ function jugadaSabia(st, j) {
 // Con 4 jugadores, después del rival juega mi compañero: lo que le dejo en la mesa para él.
 // Conteo: probabilidad de que el compañero tenga la carta que levanta, por la de que el rival
 // no se lo lleve antes (no tenga esa misma carta).
-function ayuda(st, j, queda, limpian, miCarton) {
+function ayuda(st, j, queda, limpian, miCarton, miLimpia) {
   const comp = (j + 2) % st.n;
-  let s = 2 * probTiene(st, j, limpian, comp) * (1 - probTiene(st, j, limpian)); // limpia para el compañero
+  let s = miLimpia * probTiene(st, j, limpian, comp) * (1 - probTiene(st, j, limpian)); // limpia para el compañero
   let lleva = 0;
   for (let v = 1; v <= 10; v++) {
     const o = opciones({ v }, queda);

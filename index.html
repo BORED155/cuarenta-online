@@ -324,11 +324,12 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
       <li><b>Limpia (2):</b> dejar la mesa vacía.</li>
       <li><b>Ronda (4):</b> recibir tres cartas del mismo número. <b>Cuatro iguales</b> ganan la partida.</li>
       <li><b>Cartón:</b> al acabar el mazo, la pareja con 20 cartas o más suma 6 puntos, y 2 más por cada 2 cartas desde ahí (21 o 22 cartas = 8). Con 38 puntos o más el cartón ya no cuenta.</li>
+      <li><b>En 38 solo se sale con caída:</b> la pareja que tiene 38 ya no suma con limpia, ronda ni cartón; para llegar a 40 necesita una caída. Cuatro iguales igual ganan.</li>
     </ul>
     <div class="cfg-botones"><button value="cancel">Cerrar</button></div>
   </form>
 </dialog>
-<script src="juego.js?v=20261214o1"></script>
+<script src="juego.js?v=20261214r38"></script>
 <script>
 let st, timer = null, ocupado = false, ultimoMsg = '';
 const $ = id => document.getElementById(id);

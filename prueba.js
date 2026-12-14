@@ -37,6 +37,24 @@ const r3 = J.jugar(s3, 0, 0);
 assert(!r3.caida && r3.limpia);
 assert.equal(s3.pts[0], 2);
 
+// En 38 solo se sale con caída: la limpia no suma, la caída sí gana.
+const s4 = J.nuevaPartida(() => 0.5);
+s4.mesa = [c(2), c(5)]; s4.ultima = { carta: s4.mesa[1], j: 1 }; s4.manos = [[c(7)], [c(9)]]; s4.pts = [38, 0]; s4.fin = null;
+assert(J.jugar(s4, 0, 0).limpia);
+assert.equal(s4.pts[0], 38); assert.equal(s4.fin, null);
+const s5 = J.nuevaPartida(() => 0.5);
+s5.mesa = [c(4), c(6)]; s5.ultima = { carta: s5.mesa[0], j: 1 }; s5.manos = [[c(4, '♥')], [c(9)]]; s5.pts = [38, 0]; s5.fin = null;
+assert(J.jugar(s5, 0, 0).caida);
+assert.equal(s5.pts[0], 40); assert.equal(s5.fin, 0);
+// En 38 la ronda tampoco suma.
+const s6 = J.nuevaPartida(() => 0.5);
+s6.pts = [38, 0]; s6.fin = null; s6.manos = [[], []]; s6.rondas = [];
+s6.mazo = [c(3), c(3, '♥'), c(3, '♦'), c(1), c(2), c(4), c(5), c(6), c(7), c(8)];
+s6.repartidor = 1; s6.n = 2;
+J.jugar(Object.assign(s6, { manos: [[c(9)], []], turno: 0, mesa: [] }), 0, 0);
+assert.equal(s6.pts[0], 38); assert.equal(s6.rondas.length, 0);
+console.log('OK en 38 solo caída');
+
 // Todo 2: ronda vale 2 y desde 30 el cartón no cuenta; en clásico a 30 sí cuenta.
 for (const [modo, esperado] of [['clasico', 4], ['todo2', 2]]) {
   const p = J.nuevaPartida(() => 0.5, modo);
