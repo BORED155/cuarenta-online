@@ -37,7 +37,7 @@ select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;pad
 .lateral{flex:0 0 250px;display:flex;flex-direction:column;gap:10px;background:var(--panel);padding:14px;border-radius:16px;position:sticky;top:12px;backdrop-filter:blur(4px)}
 .lateral label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
 .lateral .ayuda{text-align:left;margin:0}
-.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea-titulo{margin:0;font-size:1rem}#redEstado:empty,.iconos-sala:not(:has(>:not([hidden]))){display:none}.enlinea>*+*{margin-top:8px}.enlinea input{width:100%;box-sizing:border-box}.codigo-sala{font-size:2rem;font-weight:800;letter-spacing:.25em;text-align:center;margin:0;user-select:all}.iconos-sala{display:flex;gap:14px;justify-content:center}.boton-icono{border-radius:50%;width:52px;height:52px;padding:0;display:grid;place-items:center;box-shadow:0 2px 6px #0004}.boton-icono[hidden]{display:none}.boton-icono:hover,.boton-icono:focus-visible{transform:scale(1.08)}.boton-wa{background:#25d366;color:#fff}#redLista{margin:0;padding-left:1.2em;text-align:left}
+.enlinea{display:flex;flex-direction:column;gap:8px}.enlinea-titulo{margin:0;font-size:1rem}#crearSala{border-top:1px solid var(--linea);padding-top:12px}#redEstado:empty,.iconos-sala:not(:has(>:not([hidden]))){display:none}.enlinea>*+*{margin-top:8px}.enlinea input{width:100%;box-sizing:border-box}.codigo-sala{font-size:2rem;font-weight:800;letter-spacing:.25em;text-align:center;margin:0;user-select:all}.iconos-sala{display:flex;gap:14px;justify-content:center}.boton-icono{border-radius:50%;width:52px;height:52px;padding:0;display:grid;place-items:center;box-shadow:0 2px 6px #0004}.boton-icono[hidden]{display:none}.boton-icono:hover,.boton-icono:focus-visible{transform:scale(1.08)}.boton-wa{background:#25d366;color:#fff}#redLista{margin:0;padding-left:1.2em;text-align:left}
 .tablero{flex:1;min-width:0}
 .marcador{display:flex;gap:10px}
 .tablero>.marcador,.tablero>#mazo{grid-column:1/-1;width:100%}.tablero>.marcador{margin-top:14px;max-width:480px}
@@ -184,17 +184,21 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 <div class="juego">
 <aside class="lateral">
   <div class="enlinea" id="enLinea">
-    <h3 class="enlinea-titulo">Jugar en línea (4 personas)</h3>
+    <h3 class="enlinea-titulo">Lobby (en línea, 4 personas)</h3>
     <label>Tu nombre <input id="redNombre" maxlength="14" autocomplete="nickname"></label>
-    <button id="lobEntrar" class="sec" hidden>Entrar al lobby</button>
+    <button id="lobEntrar" hidden>Entrar al lobby</button>
     <div id="lobby" class="lobby" hidden>
       <h4>Conectados</h4><ul id="lobGente"></ul>
       <h4>Salas</h4><ul id="lobSalas"></ul>
     </div>
+    <p id="redEstado" class="etq" aria-live="polite"></p>
+  </div>
+  <div class="enlinea" id="crearSala" hidden>
+    <h3 id="salaTitulo" class="enlinea-titulo">Crear sala</h3>
+    <label id="salaNombreEt">Nombre de la sala <input id="salaNombre" maxlength="20" placeholder="Ej: Los del barrio"></label>
     <button id="redCrear">Crear sala</button>
     <label hidden>Código de la sala <input id="redCodigo" maxlength="5" autocapitalize="characters" placeholder="Ej: K7P2M"></label>
     <button id="redUnir" class="sec" hidden>Unirme</button>
-    <p id="redEstado" class="etq" aria-live="polite"></p>
     <ol id="redLista" class="etq" hidden></ol>
     <p id="redCodigoGrande" class="codigo-sala" hidden></p>
     <div class="iconos-sala"><button id="redEnlace" class="boton-icono" aria-label="Copiar enlace de la sala" title="Copiar enlace" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
@@ -1063,6 +1067,10 @@ const lobby = (() => {
       const [app, fdb] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-database.js')]);
       f = fdb; db = f.getDatabase(app.initializeApp(FIREBASE));
     } catch { $('lobEntrar').disabled = false; $('redEstado').textContent = 'Sin internet: no se pudo abrir el lobby'; return; }
+    // Al salir de la página el navegador puede dejarla congelada en memoria con la conexión viva: se corta a mano
+    // para que Firebase borre tu nombre y tu sala; si vuelves con "atrás", se reconecta y te anota de nuevo.
+    addEventListener('pagehide', () => f.goOffline(db));
+    addEventListener('pageshow', e => { if (e.persisted) f.goOnline(db); });
     yoRef = f.push(f.ref(db, 'lobby'));
     // Al reconectar se vuelve a anotar: onDisconnect ya borró la entrada anterior.
     f.onValue(f.ref(db, '.info/connected'), s => {
@@ -1080,10 +1088,10 @@ const lobby = (() => {
         const libre = !v.jugando && v.jugadores < 4 && $('redSalir').hidden; // ya dentro de una sala no se entra a otra
         const b = libre && Object.assign(document.createElement('button'), { textContent: 'Entrar' });
         if (b) b.onclick = () => { $('redCodigo').value = codigo; $('redUnir').click(); };
-        return li(`Sala de ${v.anfitrion} · ${v.jugadores}/4${v.jugando ? ' · jugando' : ''}`, b);
+        return li(`${v.nombre || 'Sala de ' + v.anfitrion} (${v.anfitrion}) · ${v.jugadores}/4${v.jugando ? ' · jugando' : ''}`, b);
       }) : [li('Nadie ha creado una sala todavía')]);
     });
-    $('lobEntrar').hidden = true; $('lobby').hidden = false; $('redNombre').disabled = true;
+    $('lobEntrar').hidden = true; $('lobby').hidden = false; $('redNombre').disabled = true; $('crearSala').hidden = false;
     $('redEstado').textContent = 'Estás en el lobby: entra a una sala o crea la tuya';
   }
   // El anfitrión publica su sala (o la quita con null). Solo si esta persona está en el lobby.
@@ -1123,7 +1131,7 @@ const red = (() => {
   }
 
   function lista() {
-    if (r.host && r.codigo) lobby.sala(r.codigo, { anfitrion: nombres[0], jugadores: nombres.filter(Boolean).length, jugando: r.activa });
+    if (r.host && r.codigo) lobby.sala(r.codigo, { nombre: r.nombreSala, anfitrion: nombres[0], jugadores: nombres.filter(Boolean).length, jugando: r.activa });
     $('redLista').hidden = false;
     $('redLista').replaceChildren(...nombres.map((n, k) => Object.assign(document.createElement('li'), {
       textContent: `${n ?? 'PC (asiento libre)'}${k === yo ? ' (tú)' : ''} · pareja ${k % 2 ? 'B' : 'A'}`
@@ -1131,7 +1139,8 @@ const red = (() => {
   }
   function controles() {
     const en = !!dentro;
-    for (const id of ['redCrear', 'redUnir', 'redNombre', 'redCodigo']) $(id).disabled = en;
+    for (const id of ['redCrear', 'redUnir', 'redCodigo']) $(id).disabled = en;
+    $('salaTitulo').textContent = en ? 'Tu sala' : 'Crear sala'; $('salaNombreEt').hidden = $('redCrear').hidden = en;
     $('redSalir').hidden = !en; $('redEmpezar').hidden = !(en && r.host);
     for (const id of ['redWhatsapp', 'redEnlace', 'redCodigoGrande']) $(id).hidden = !(en && r.host && r.codigo);
     // En la sala manda el anfitrión: los demás no cambian modo, dificultad ni empiezan partidas.
@@ -1143,6 +1152,7 @@ const red = (() => {
     const fb = await conectar(); if (!fb) return;
     const [f, db] = fb;
     r.codigo = [...Array(5)].map(() => LETRAS[Math.random() * LETRAS.length | 0]).join('');
+    r.nombreSala = $('salaNombre').value.trim().slice(0, 20) || 'Sala de ' + miNombre();
     r.host = true; yo = 0; nombres = [miNombre(), null, null, null]; yoId = f.push(f.ref(db, 'x')).key; ids = [yoId, null, null, null];
     dentro = true;
     f.onDisconnect(f.ref(db, 'partidas/' + r.codigo)).remove();
@@ -1166,7 +1176,7 @@ const red = (() => {
     $('redCodigoGrande').textContent = r.codigo;
     $('redWhatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(invitacion());
     estado(`Sala ${r.codigo}. Pasa el código o el enlace; los asientos vacíos los juega la PC.`);
-    lista(); controles();
+    controles(); lista(); // controles antes: al publicar la sala el lobby se redibuja y no debe ofrecer "Entrar" a la propia
   }
 
   async function unir() {
