@@ -106,6 +106,7 @@ button{background:var(--acento);color:var(--negro);border:0;border-radius:8px;pa
 .ct-lados{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;width:100%}
 .ct-lado{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:150px}
 .ct-lado h4{margin:0;font-size:1.05rem}
+.lobby h4{margin:4px 0 2px;font-size:.85rem}.lobby ul{list-style:none;margin:0;padding:0;font-size:.85rem;display:flex;flex-direction:column;gap:4px}.lobby li{display:flex;align-items:center;justify-content:space-between;gap:6px}.lobby li button{padding:4px 10px;font-size:.8rem}
 .historia h3{margin:8px 0 0;font-size:1.05rem}
 .historia p,.historia li{opacity:1;font-size:.95rem;line-height:1.5}
 .par-botones{display:flex;gap:8px}.par-botones button{flex:1}
@@ -185,6 +186,11 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
   <details class="enlinea" id="enLinea">
     <summary>Jugar en línea (4 personas)</summary>
     <label>Tu nombre <input id="redNombre" maxlength="14" autocomplete="nickname"></label>
+    <button id="lobEntrar" class="sec" hidden>Entrar al lobby</button>
+    <div id="lobby" class="lobby" hidden>
+      <h4>Conectados</h4><ul id="lobGente"></ul>
+      <h4>Salas</h4><ul id="lobSalas"></ul>
+    </div>
     <button id="redCrear">Crear sala</button>
     <label>Código de la sala <input id="redCodigo" maxlength="5" autocapitalize="characters" placeholder="Ej: K7P2M"></label>
     <button id="redUnir" class="sec">Unirme</button>
@@ -1037,6 +1043,60 @@ try { verMovimientos(localStorage.getItem('movimientos') === 'si'); } catch { ve
 // manda la semilla del mazo y cada navegador corre el mismo juego girado a su asiento; solo viajan las jugadas.
 // Los asientos vacíos (o de quien se desconecta) los juega la PC del anfitrión. Parejas: asientos 1 y 3 contra 2 y 4.
 // shortcut: cada navegador tiene el mazo entero (con las herramientas del navegador se podrían ver cartas ajenas); para torneos, mover el juego a un servidor.
+// Lobby en Firebase Realtime Database: quién está en la página y qué salas hay. La partida sigue por PeerJS.
+// Proyecto Firebase cuarenta-online (cuenta leninsodu@gmail.com). Sin databaseURL no hay lobby.
+const FIREBASE = { databaseURL: 'https://cuarenta-online-a8960-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'cuarenta-online-a8960' };
+const lobby = (() => {
+  const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  let db, f, yoRef, yoNombre, salaRef = null, salaDatos = null;
+  const li = (texto, boton) => {
+    const e = document.createElement('li'); e.append(Object.assign(document.createElement('span'), { textContent: texto }));
+    if (boton) e.append(boton);
+    return e;
+  };
+  async function entrar() {
+    yoNombre = $('redNombre').value.trim().slice(0, 14);
+    if (!yoNombre) { $('redEstado').textContent = 'Escribe tu nombre para entrar al lobby'; return $('redNombre').focus(); }
+    $('lobEntrar').disabled = true; $('redEstado').textContent = 'Entrando al lobby…';
+    try {
+      const [app, fdb] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-database.js')]);
+      f = fdb; db = f.getDatabase(app.initializeApp(FIREBASE));
+    } catch { $('lobEntrar').disabled = false; $('redEstado').textContent = 'Sin internet: no se pudo abrir el lobby'; return; }
+    yoRef = f.push(f.ref(db, 'lobby'));
+    // Al reconectar se vuelve a anotar: onDisconnect ya borró la entrada anterior.
+    f.onValue(f.ref(db, '.info/connected'), s => {
+      if (!s.val()) return;
+      f.onDisconnect(yoRef).remove(); f.set(yoRef, { nombre: yoNombre });
+      if (salaRef) { f.onDisconnect(salaRef).remove(); f.set(salaRef, salaDatos); }
+    });
+    f.onValue(f.ref(db, 'lobby'), s => {
+      const gente = Object.entries(s.val() || {});
+      $('lobGente').replaceChildren(...gente.map(([k, v]) => li(String(v.nombre) + (k === yoRef.key ? ' (tú)' : ''))));
+    });
+    f.onValue(f.ref(db, 'salas'), s => {
+      const salas = Object.entries(s.val() || {});
+      $('lobSalas').replaceChildren(...salas.length ? salas.map(([codigo, v]) => {
+        const libre = !v.jugando && v.jugadores < 4 && $('redSalir').hidden; // ya dentro de una sala no se entra a otra
+        const b = libre && Object.assign(document.createElement('button'), { textContent: 'Entrar' });
+        if (b) b.onclick = () => { $('redCodigo').value = codigo; $('redUnir').click(); };
+        return li(`Sala de ${v.anfitrion} · ${v.jugadores}/4${v.jugando ? ' · jugando' : ''}`, b);
+      }) : [li('Nadie ha creado una sala todavía')]);
+    });
+    $('lobEntrar').hidden = true; $('lobby').hidden = false; $('redNombre').disabled = true;
+    $('redEstado').textContent = 'Estás en el lobby: entra a una sala o crea la tuya';
+  }
+  // El anfitrión publica su sala (o la quita con null). Solo si esta persona está en el lobby.
+  function sala(codigo, datos) {
+    if (!db) return;
+    if (datos === null) { if (salaRef) { f.onDisconnect(salaRef).cancel(); f.remove(salaRef); } salaRef = salaDatos = null; return; }
+    if (!salaRef) { salaRef = f.ref(db, 'salas/' + codigo); f.onDisconnect(salaRef).remove(); }
+    salaDatos = datos; f.set(salaRef, datos);
+  }
+  $('lobEntrar').hidden = !FIREBASE.databaseURL;
+  $('lobEntrar').onclick = entrar;
+  return { sala };
+})();
+
 const red = (() => {
   const PRE = 'cuarenta-caida-limpia-', LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let peer = null, conns = [], yo = 0, nombres = [null, null, null, null], cola = [], inicio = null;
@@ -1051,6 +1111,7 @@ const red = (() => {
   const enviarTodos = (d, menos) => conns.forEach(c => c !== menos && c.open && c.send(d));
 
   function lista() {
+    if (r.host && r.codigo) lobby.sala(r.codigo, { anfitrion: nombres[0], jugadores: nombres.filter(Boolean).length, jugando: r.activa });
     $('redLista').hidden = false;
     $('redLista').replaceChildren(...nombres.map((n, k) => Object.assign(document.createElement('li'), {
       textContent: `${n ?? 'PC (asiento libre)'}${k === yo ? ' (tú)' : ''} · pareja ${k % 2 ? 'B' : 'A'}`
@@ -1136,6 +1197,7 @@ const red = (() => {
   function recibir(d) { cola.push(d); if (r.activa && !ocupado) turnoPC(); }
   function salir(callado) {
     const estaba = r.activa;
+    if (r.host && r.codigo) lobby.sala(r.codigo, null);
     const p = peer; peer = null; r.codigo = null; conns = []; r.activa = false; r.host = false; yo = 0; nombres = [null, null, null, null];
     p?.destroy();
     $('redLista').hidden = true; controles();
