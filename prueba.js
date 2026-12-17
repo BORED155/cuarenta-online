@@ -73,6 +73,12 @@ for (const [modo, esperado] of [['clasico', 4], ['todo2', 2]]) {
   assert(!J.cantarRonda(p, 0)); assert.equal(p.pts[0], 0);
 }
 console.log('OK reclamar ronda');
+{ // quien reparte no parte: 2 para la pareja rival
+  const p = J.nuevaPartida(Math.random, 'clasico', 4);
+  p.pts = [0, 0]; p.repartidor = 1; J.noParte(p);
+  assert.deepStrictEqual(p.pts, [2, 0]);
+}
+console.log('OK no parte');
 for (const [modo, cuenta] of [['clasico', true], ['todo2', false]]) {
   const p = J.nuevaPartida(() => 0.5, modo);
   p.pts = [30, 0]; p.fin = null; p.carton = [22, 18]; p.mazo = []; p.manos = [[], []];
@@ -165,6 +171,7 @@ console.log('OK');
   const semilla = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   for (let g = 0; g < 50; g++) {
     const todos = [0, 1, 2, 3].map(s => J.nuevaPartida(semilla(g), 'clasico', 4, s));
+    todos.forEach(p => { const u = p.sorteo.at(-1).filter(Boolean), max = Math.max(...u.map(c => c.v)); assert.equal(p.sorteo.at(-1)[p.repartidor].v, max); assert.equal(u.filter(c => c.v === max).length, 1); }); // reparte quien sacó la más alta, sin empate
     const [a] = todos;
     for (let n = 0; a.fin === null && n < 5000; n++) {
       const j = a.turno, [i, t] = J.decidir(a, j, 'medio'), e = t.map(c => a.mesa.indexOf(c)), mano = [...a.manos[j]];

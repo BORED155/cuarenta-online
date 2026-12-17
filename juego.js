@@ -50,9 +50,23 @@ function nuevaPartida(rnd = Math.random, modo = 'clasico', n = 2, rot = 0) {
     nombres: n === 4 ? ['Tú', 'Rival 1', 'Compañero', 'Rival 2'] : ['Tú', 'PC'],
     equipos: n === 4 ? ['Nosotros', 'Ellos'] : ['Tú', 'PC'],
     pts: [0, 0], carton: [0, 0], mazo: [], mesa: [], manos: Array.from({ length: n }, () => []),
-    ultima: null, turno: 0, repartidor: ((n - 2 - rot) % n + n) % n, fin: null, log: [], rondas: [], rondaPend: {}
+    ultima: null, turno: 0, repartidor: 0, fin: null, log: [], rondas: [], rondaPend: {}
   };
-  nuevoMazo(st); // pasa el reparto al siguiente: reparte n-1 y el jugador 0 es mano
+  // Sorteo como en la mesa: cada uno saca una carta, la más alta (K) reparte; si empatan, vuelven a sacar los empatados.
+  // Se sortea por asiento global con rnd para que en línea todos vean lo mismo; sorteo[r][j] es la carta del jugador j (local).
+  let quedan = [...Array(n).keys()];
+  st.sorteo = [];
+  while (quedan.length > 1) {
+    const m = barajar(rnd), ronda = Array(n).fill(null);
+    quedan.forEach((g, k) => { ronda[((g - rot) % n + n) % n] = m[k]; });
+    st.sorteo.push(ronda);
+    const max = Math.max(...quedan.map(g => ronda[((g - rot) % n + n) % n].v));
+    quedan = quedan.filter(g => ronda[((g - rot) % n + n) % n].v === max);
+  }
+  const rep = ((quedan[0] - rot) % n + n) % n;
+  st.repartidor = (rep - 1 + n) % n; // nuevoMazo pasa el reparto al siguiente
+  st.log.push(`Sorteo: ${st.nombres[rep]} saca la carta más alta y reparte; corta ${st.nombres[(rep - 1 + n) % n]}`);
+  nuevoMazo(st);
   return st;
 }
 
@@ -100,6 +114,13 @@ function finDeMazo(st) {
     else if (p) { const antes = st.pts[eq]; sumar(st, eq, p, `Cartón de ${n} cartas`, st.equipos[eq]); st.cartonPuntos[eq] = st.pts[eq] - antes; } // lo que de verdad sumó (tope 40); jugadores 0 y 1 son de equipos distintos
   }
   if (st.fin === null) nuevoMazo(st);
+}
+
+// Si quien reparte no parte (no corta) el mazo, la pareja rival gana 2 (en 38 tampoco cuenta: solo se sale con caída).
+function noParte(st) {
+  const r = (st.repartidor + 1) % st.n, eq = r % 2;
+  if (st.pts[eq] >= SOLO_CAIDA) st.log.push(`${st.nombres[st.repartidor]} no partió; en ${st.pts[eq]} no cuenta para ${st.equipos[eq]}`);
+  else sumar(st, r, 2, `${st.nombres[st.repartidor]} no partió el mazo`, st.equipos[eq]);
 }
 
 // El jugador j dice "¡ronda!" en su turno, antes de lanzar su primera carta del reparto.
@@ -244,4 +265,4 @@ function decidir(st, j, nivel = 'medio') {
   return [i, mejorOpcion(st, j, st.manos[j][i])];
 }
 
-if (typeof module !== 'undefined') module.exports = { captura, opciones, mejorOpcion, puntosCarton, nuevaPartida, jugar, cantarRonda, elegir, decidir, nombre, finDeMazo, ultimaRival };
+if (typeof module !== 'undefined') module.exports = { captura, opciones, mejorOpcion, puntosCarton, nuevaPartida, jugar, cantarRonda, noParte, elegir, decidir, nombre, finDeMazo, ultimaRival };

@@ -130,6 +130,21 @@ button{background:var(--acento);color:var(--negro);border:0;border-radius:8px;pa
 #mano .carta.eligiendo{transform:translateY(calc(var(--y,0px) - 22px)) rotate(var(--rot,0));outline:3px solid var(--acento);z-index:1}
 .tomada{transform:translateY(-6px)}
 .carta.sale{animation:none;transition:transform .45s,opacity .45s;opacity:0;transform:translate(var(--dx),var(--dy)) scale(.6)}
+.regadero{position:relative;width:100%;height:100%;min-height:14em}
+.carta.regada{position:absolute;translate:-50% -50%;transform:rotate(var(--r));cursor:pointer}
+.regadero{margin:3.5em 2.5em;width:calc(100% - 5em);height:calc(100% - 7em)} /* el centro de cada carta queda dentro de la mesa */
+.carta.regada.dorso:hover,.carta.regada.dorso:focus-visible{outline:3px solid var(--acento);z-index:2}
+.carta.regada.vuelta{cursor:default;z-index:1;animation:voltear .45s ease-out}
+@keyframes voltear{from{transform:rotate(var(--r)) rotateY(90deg)}}
+.barajeo{position:relative;width:4.5em;height:6.3em;margin:auto;font-size:clamp(11px,3.2cqw,17px)}
+.barajeo .carta{position:absolute;left:0;top:0;animation:barajar .5s ease-in-out calc(var(--i) * 12ms) 4}
+.barajeo .carta:nth-child(odd){--lado:-75%}.barajeo .carta:nth-child(even){--lado:75%}
+@keyframes barajar{35%,55%{transform:translate(var(--lado),-8%)}}
+.carta.llega{animation:llega .3s ease-out}
+@keyframes llega{from{transform:translateY(-40px) scale(.7);opacity:0}}
+.partir{margin:auto;text-align:center;color:#fff;font-weight:700;font-size:clamp(1rem,3cqw,1.4rem)}
+.partir p{margin:0 0 12px;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.partir button{font-size:inherit;padding:.6em 1.6em;margin:6px 10px;min-width:7em}
 .tag{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:var(--acento);color:var(--negro);font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap}
 .sello{position:absolute;left:50%;top:50%;z-index:3;font-size:clamp(2rem,9vw,4rem);font-weight:900;letter-spacing:.02em;color:#ffd23f;-webkit-text-stroke:7px #3a1600;paint-order:stroke fill;filter:drop-shadow(0 4px 0 #c62828) drop-shadow(0 3px 0 #6d0f0f) drop-shadow(0 8px 14px rgba(0,0,0,.55));pointer-events:none;opacity:0;white-space:nowrap;transform:translate(-50%,-50%) rotate(-10deg)}
 .ocio{position:absolute;left:50%;top:50%;z-index:4;width:min(60%,280px);transform:translate(-50%,-50%);pointer-events:none;animation:ocio .6s both}
@@ -334,6 +349,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <ul>
       <li><b>Caída (2):</b> levantar con la misma carta que acaba de botar el rival.</li>
       <li><b>Limpia (2):</b> dejar la mesa vacía.</li>
+      <li><b>Partir:</b> antes de repartir, quien reparte parte el mazo; si no parte, la pareja rival gana 2.</li>
       <li><b>Ronda (4):</b> recibir tres cartas del mismo número. Hay que reclamarla con <b>¡Reclamar ronda!</b> en tu turno antes de lanzar la primera carta; si te olvidas, la pierdes. <b>Cuatro iguales</b> ganan la partida.</li>
       <li><b>Cartón:</b> al acabar el mazo, la pareja con 20 cartas o más suma 6 puntos, y 2 más por cada 2 cartas desde ahí (21 o 22 cartas = 8). Con 38 puntos o más el cartón ya no cuenta.</li>
       <li><b>En 38 solo se sale con caída:</b> la pareja que tiene 38 ya no suma con limpia, ronda ni cartón; para llegar a 40 necesita una caída. Cuatro iguales igual ganan.</li>
@@ -343,7 +359,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 </dialog>
 <script src="juego.js?v=20261214r38"></script>
 <script>
-let st, timer = null, ocupado = false, ultimoMsg = '';
+let st, timer = null, ocupado = false, ultimoMsg = '', sinDealer = false;
 const $ = id => document.getElementById(id);
 const nom = c => nombre(c.v) + ' de ' + { '♠': 'picas', '♥': 'corazones', '♦': 'diamantes', '♣': 'tréboles' }[c.p]; // en texto: los símbolos salían como emoji
 
@@ -654,13 +670,13 @@ function render() {
     const g = document.createElement('div'), cartas = document.createElement('div');
     g.className = 'grupo' + (st.turno === j && st.fin === null ? ' activo' : '');
     g.append(Object.assign(document.createElement('span'), { className: 'etq jugador-nombre', textContent: st.nombres[j] + (st.n === 4 && j === 2 ? ' (tu pareja)' : '') }), cartas);
-    if (st.repartidor === j) g.append(fichaDealer());
+    if (st.repartidor === j && !sinDealer) g.append(fichaDealer());
     cartas.className = 'cartas';
     cartas.replaceChildren(...m.map(() => { const d = document.createElement('div'); d.className = 'carta dorso'; return d; }));
     $('lado-' + lado(j)).append(g);
   });
   pintarMesa(st.mesa);
-  $('manoDealer').replaceChildren(...(st.repartidor === 0 ? [fichaDealer()] : []));
+  $('manoDealer').replaceChildren(...(st.repartidor === 0 && !sinDealer ? [fichaDealer()] : []));
   $('mano').className = 'fila' + (st.turno === 0 && st.fin === null && !ocupado ? '' : ' espera');
   $('mano').replaceChildren(...st.manos[0].map((c, i) => {
     const d = cartaEl(c, 'mia' + (eligiendo === i ? ' eligiendo' : '')), medio = (st.manos[0].length - 1) / 2;
@@ -775,6 +791,9 @@ function hacer(j, i, eleccion, remota) {
   const antes = [...st.mesa], ult = ultimaRival(st, j);
   const ultimaDeMano = st.manos.flat().length === 1, mazosAntes = st.mazosTerminados || 0;
   const r = jugar(st, j, i, eleccion), e = explicar(r.carta, r.tomadas, ult), toma = r.tomadas.length > 0;
+  // Si esta carta cerró la mano, jugar() ya repartió: las manos nuevas se esconden hasta el reparto a la vista.
+  const nuevas = ultimaDeMano && st.fin === null ? st.manos : null;
+  if (nuevas) st.manos = nuevas.map(() => []);
   if ((st.mazosTerminados || 0) > mazosAntes) cartonPendiente = [...st.cartonPuntos];
   vistos[r.carta.v] = (vistos[r.carta.v] || 0) + 1;
   if (r.caida) racha = racha.eq === j % 2 ? { eq: racha.eq, n: racha.n + 1 } : { eq: j % 2, n: 1 };
@@ -815,13 +834,19 @@ function hacer(j, i, eleccion, remota) {
         ocupado = true; render();
         const id = conteoId;
         const sigue = () => conteoId === id;
-        setTimeout(() => sigue() && contarCarton().then(() => { if (!sigue()) return; ocupado = false; render(); seguir(); }), T(300));
+        setTimeout(() => sigue() && contarCarton().then(() => { if (!sigue()) return; ocupado = false; render(); trasReparto(); }), T(300));
         return;
       }
-      seguir();
+      trasReparto();
     }, toma ? T(450) : 0);
   }, T(r.caida ? 3000 : toma ? 2300 : 900));
 
+  // Si con esta carta se acabaron las manos, hubo reparto nuevo: se muestra antes de seguir.
+  function trasReparto() {
+    if (!nuevas) return seguir();
+    const mazoNuevo = (st.mazosTerminados || 0) > mazosAntes; // mazo nuevo: antes de repartir se parte
+    (mazoNuevo ? partir() : Promise.resolve()).then(() => { st.manos = nuevas; return st.fin === null && repartirVisible(); }).then(seguir, () => {});
+  }
   function seguir() {
       if (st.fin !== null) {
         // "Cuarentaaa" solo si ganó con caída; "Zapateros" si el rival no llegó ni a 10.
@@ -892,9 +917,130 @@ function nueva() {
   if (st.n === 4) st.log.push(`Tu compañero hoy juega al ${Math.round(st.capacidad * 100)}%`);
   st.log.push(`Modo ${$('modo').selectedOptions[0].text}: ronda ${st.reglas.ronda}, desde ${st.reglas.sinCarton} no cuenta el cartón`);
   $('msg').textContent = '';
-  if (st.fin !== null) { decir(st.cuatroIguales, 'gana'); celebrarVictoria(); } // le salieron 4 iguales: gana de una
-  else decir((st.turno + 1) % st.n, 'fotocopia'); // el segundo en turno "saca la fotocopia"
-  turnoPC();
+  sortear(() => {
+    if (st.fin !== null) { decir(st.cuatroIguales, 'gana'); celebrarVictoria(); } // le salieron 4 iguales: gana de una
+    else decir((st.turno + 1) % st.n, 'fotocopia'); // el segundo en turno "saca la fotocopia"
+    turnoPC();
+  });
+}
+
+// Antes de repartir: cartas regadas boca abajo, cada uno saca una (tú tocas la tuya); la más alta reparte.
+// Quien reparte elige cortar (barajeo de 2 s) o repartir directo; luego se reparte a la vista desde su derecha.
+// Todo es animación: las cartas del sorteo y el mazo ya vienen de st (misma semilla en línea), nada viaja por la red.
+async function sortear(listo) {
+  const id = conteoId, n = st.n, rep = st.repartidor;
+  const esp = ms => new Promise((ok, no) => setTimeout(() => conteoId === id ? ok() : no(), T(ms)));
+  const manos = st.manos;
+  st.manos = manos.map(() => []); sinDealer = true; ocupado = true; render();
+  try {
+    for (const [r, ronda] of st.sorteo.entries()) {
+      const regadas = [...Array(40)].map(() => { // el mazo entero regado por toda la mesa
+        const d = document.createElement('div');
+        d.className = 'carta dorso regada';
+        d.style.left = Math.random() * 100 + '%'; d.style.top = Math.random() * 100 + '%';
+        d.style.setProperty('--r', (Math.random() * 360) + 'deg');
+        return d;
+      });
+      const regadero = document.createElement('div');
+      regadero.className = 'regadero';
+      regadero.append(...regadas);
+      $('mesa').replaceChildren(regadero);
+      const vistas = new Map(), libres = [...regadas];
+      const tomar = (j, d) => {
+        libres.splice(libres.indexOf(d), 1);
+        const c = cartaEl(ronda[j], 'regada vuelta');
+        c.style.cssText = d.style.cssText;
+        c.insertAdjacentHTML('beforeend', `<span class="tag">${st.nombres[j]}</span>`);
+        d.replaceWith(c); vistas.set(j, c); audio.carta();
+      };
+      const empate = r ? '¡Empate! Vuelven a sacar los empatados. ' : '';
+      if (ronda[0]) {
+        $('msg').textContent = empate + 'Sorteo: toca una carta de la mesa; la más alta reparte.';
+        regadas.forEach(d => { d.tabIndex = 0; d.setAttribute('role', 'button'); });
+        const d = await new Promise(ok => regadas.forEach(x => { x.onclick = () => ok(x); x.onkeydown = e => (e.key === 'Enter' || e.key === ' ') && ok(x); }));
+        regadas.forEach(x => { x.onclick = x.onkeydown = null; x.removeAttribute('tabindex'); });
+        if (conteoId !== id) return;
+        tomar(0, d);
+      } else $('msg').textContent = empate + 'Sorteo: cada uno saca una carta; la más alta reparte.';
+      for (let j = 1; j < n; j++) if (ronda[j]) { await esp(600); tomar(j, libres[Math.random() * libres.length | 0]); }
+      const max = Math.max(...ronda.filter(Boolean).map(c => c.v));
+      vistas.forEach((c, j) => ronda[j].v === max && c.classList.add('previa'));
+      await esp(2000);
+    }
+    sinDealer = false; render(); // el mazo aún sin repartir: la mesa vacía y la D en quien reparte
+    sello(rep ? `¡REPARTE ${st.nombres[rep].toUpperCase()}!` : '¡REPARTES TÚ!', 0);
+    if (rep) mostrarDicho(rep, '¡Yo reparto!');
+    $('msg').textContent = rep ? `${st.nombres[rep]} sacó la carta más alta y reparte.` : 'Sacaste la carta más alta: repartes tú.';
+    await esp(1800);
+    await partir();
+    $('msg').textContent = 'Repartiendo…';
+    st.manos = manos;
+    await repartirVisible();
+  } catch { return; } // empezó otra partida
+  listo();
+}
+
+// Cada mazo nuevo: quien reparte parte (barajeo de 2 s) o reparte sin partir (la pareja rival gana 2).
+// Cambia el marcador, así que en línea viaja la decisión. Lanza si empezó otra partida.
+async function partir() {
+  const id = conteoId, rep = st.repartidor;
+  const esp = ms => new Promise((ok, no) => setTimeout(() => conteoId === id ? ok() : no(), T(ms)));
+  ocupado = true; render();
+  let parte;
+  if (rep === 0) {
+    const b = (t, v) => Object.assign(document.createElement('button'), { className: 'forma', textContent: t, onclick: () => elegido(v) });
+    let elegido;
+    const pr = new Promise(ok => { elegido = ok; });
+    // Grandes y donde va tu mano, que aún está vacía.
+    const caja = Object.assign(document.createElement('div'), { className: 'partir' });
+    caja.append(Object.assign(document.createElement('p'), { textContent: '¿Partes el mazo? Si no partes, los rivales ganan 2.' }), b('Partir', true), b('Repartir', false));
+    $('mano').replaceChildren(caja);
+    $('msg').textContent = '';
+    caja.querySelector('button').focus();
+    parte = await pr;
+    $('mano').replaceChildren();
+    if (conteoId !== id) throw 0;
+    if (red.activa) red.partir(parte);
+  } else if (red.activa && red.esPersona(rep)) {
+    $('msg').textContent = `Esperando a que ${st.nombres[rep]} decida si parte…`;
+    while ((parte = red.decision(rep)) === undefined) await esp(250);
+  } else parte = true; // la PC siempre parte
+  $('msg').textContent = rep ? `${st.nombres[rep]} ${parte ? 'parte el mazo' : 'no parte'}.` : '';
+  if (!parte) {
+    noParte(st); render();
+    sello('¡NO PARTIÓ! +2', 0);
+    $('msg').textContent = `${rep ? st.nombres[rep] + ' no partió' : 'No partiste'}: ${st.equipos[(rep + 1) % 2]} ${st.n === 4 ? 'ganan' : 'gana'} 2.`;
+    await esp(1800);
+  } else if (rep) await esp(800);
+  if (parte) {
+    $('msg').textContent = 'Barajando…';
+    const pila = document.createElement('div');
+    pila.className = 'barajeo';
+    pila.append(...[...Array(10)].map((_, k) => { const d = document.createElement('div'); d.className = 'carta dorso'; d.style.setProperty('--i', k); return d; }));
+    $('mesa').replaceChildren(pila);
+    for (let k = 0; k < 6; k++) setTimeout(() => conteoId === id && audio.carta(), T(k * 330));
+    await esp(2000);
+    $('mesa').replaceChildren();
+  }
+}
+
+// Reparte a la vista: 5 cartas a cada jugador, empezando por la derecha de quien reparte.
+async function repartirVisible() {
+  const id = conteoId, manos = st.manos, n = st.n, mano = (st.repartidor + 1) % n;
+  st.manos = manos.map(() => []); ocupado = true;
+  for (let k = 0; k < n; k++) {
+    const j = (mano + k) % n;
+    for (const c of manos[j]) {
+      if (conteoId !== id) throw 0;
+      st.manos[j].push(c); render();
+      const ultima = (j ? $('lado-' + lado(j)).querySelector('.cartas') : $('mano')).lastElementChild;
+      ultima?.classList.add('llega'); audio.carta();
+      await new Promise(ok => setTimeout(ok, T(140)));
+    }
+    await new Promise(ok => setTimeout(ok, T(200)));
+  }
+  if (conteoId !== id) throw 0;
+  st.manos = manos; ocupado = false; render();
 }
 
 // Pirotecnia del tema Fiestas de Quito: cohetes que suben y estallan detrás de la ciudad.
@@ -1268,6 +1414,10 @@ const red = (() => {
     siguiente() { return cola.length && l(cola[0].g) === st.turno ? cola.shift() : null; },
     juegaPC: j => r.host && nombres[g(j)] === null,
     cantar: j => enviarTodos({ t: 'jugada', g: g(j), ronda: true }),
+    partir: p => enviarTodos({ t: 'jugada', g: g(0), parte: p }),
+    esPersona: j => nombres[g(j)] !== null,
+    // Lo que decidió quien reparte (si ya llegó): true parte, false no parte.
+    decision(j) { const k = cola.findIndex(d => d.parte !== undefined && l(d.g) === j); return k < 0 ? undefined : cola.splice(k, 1)[0].parte; },
     enviar(j, i, eleccion) {
       const d = { t: 'jugada', g: g(j), i, e: eleccion ? eleccion.map(c => st.mesa.indexOf(c)) : null };
       enviarTodos(d);
