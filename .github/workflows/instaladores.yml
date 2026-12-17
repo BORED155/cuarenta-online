@@ -1,0 +1,40 @@
+# Instaladores de escritorio: al subir una etiqueta v* (ej. v1.0.0) se arman el .exe de Windows
+# y el .deb/AppImage de Linux y se publican en Releases de GitHub.
+name: Instaladores
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  armar:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: npm run windows
+          - os: ubuntu-latest
+            cmd: npm run linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: ${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instaladores-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.deb
+            dist/*.AppImage
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.exe
+            dist/*.deb
+            dist/*.AppImage

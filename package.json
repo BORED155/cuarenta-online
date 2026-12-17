@@ -1,0 +1,49 @@
+{
+  "name": "cuarenta-online",
+  "productName": "40 Caída y Limpia",
+  "version": "1.0.0",
+  "description": "Cuarenta ecuatoriano: solo contra la PC o en línea con 4 personas",
+  "author": "BORED155 <bored155@users.noreply.github.com>",
+  "main": "escritorio/main.js",
+  "scripts": {
+    "app": "electron .",
+    "linux": "electron-builder --linux deb AppImage",
+    "windows": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "io.github.bored155.cuarenta",
+    "files": [
+      "index.html",
+      "juego.js",
+      "img/**",
+      "sonidos/**",
+      "escritorio/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "category": "Game",
+      "icon": "build/icon.png",
+      "executableName": "cuarenta"
+    },
+    "deb": {
+      "packageName": "cuarenta-caida-y-limpia"
+    },
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "40 Caída y Limpia"
+    },
+    "artifactName": "cuarenta-${version}-${arch}.${ext}",
+    "publish": null
+  }
+}

@@ -1,3 +1,5 @@
 musica/
 voces-cache/
 _prueba*.html
+node_modules/
+dist/
