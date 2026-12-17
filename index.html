@@ -892,7 +892,7 @@ function reclamar(j, remota) {
 $('cantarRonda').onclick = () => reclamar(0);
 
 // La dificultad elegida es de los rivales. Tu compañero juega Avispado, pero cada partida le toca una capacidad
-// al azar entre 70 y 100%: en esa proporción de jugadas piensa como Avispado y en las demás como Entrenadito.
+// al azar entre 85 y 100%: en esa proporción de jugadas piensa como Avispado y en las demás como Entrenadito.
 const nivelPC = j => st.n === 4 && j === 2 ? (Math.random() < st.capacidad ? 'dificil' : 'medio') : $('nivel').value;
 
 function turnoPC() {
@@ -931,7 +931,7 @@ function nueva() {
   st = red.activa ? red.partida() : nuevaPartida(Math.random, $('modo').value, +$('jugadores').value);
   mostrados[0] = mostrados[1] = null; // redibuja el marcador desde cero
   $('modoInfo').textContent = `La ronda vale ${st.reglas.ronda}; ${$('modo').value === 'todo2' ? 'desde' : 'en'} ${st.reglas.sinCarton} el cartón ya no cuenta.`;
-  st.capacidad = 0.7 + Math.random() * 0.3;
+  st.capacidad = 0.85 + Math.random() * 0.15;
   if (st.n === 4) st.log.push(`Tu compañero hoy juega al ${Math.round(st.capacidad * 100)}%`);
   st.log.push(`Modo ${$('modo').selectedOptions[0].text}: ronda ${st.reglas.ronda}, desde ${st.reglas.sinCarton} no cuenta el cartón`);
   $('msg').textContent = '';
