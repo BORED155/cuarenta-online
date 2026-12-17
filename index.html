@@ -26,10 +26,14 @@ body{margin:0;min-height:100vh;background:var(--fondo);background-color:var(--ba
 .vic-puntos{margin:0;color:#fff;opacity:.85;font-size:1.1rem;animation:vicSube .6s 1.1s both}
 .vic-caja button{min-width:220px;font-size:1rem;padding:10px 18px;animation:vicSube .6s 1.3s both}
 .vic-caja button.sec{color:#fff}
+button.bocina{display:flex;align-items:center;justify-content:center;padding:4px}
 .credito{display:none;font-size:.7rem;opacity:.7;margin:0}
 [hidden]{display:none!important}
 button:disabled{opacity:.45;cursor:not-allowed}
-#aSolo,#aLinea{background:#2e7d32;color:#fff;border-color:#2e7d32}#aSolo:hover,#aLinea:hover{background:#388e3c}
+/* Celeste de la bandera de Quito con borde dorado, como los banderines del tema */
+#aSolo,#aLinea,.elegir button{background:linear-gradient(180deg,#5cc0ff,#1d5fbf);color:#fff;border:2px solid var(--acento);border-radius:10px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.45);box-shadow:0 3px 0 #0f3a7a,0 5px 12px rgba(0,0,0,.35);transition:transform .12s,filter .12s}
+#aSolo:hover,#aLinea:hover,.elegir button:hover{filter:brightness(1.12);transform:translateY(-1px)}#aSolo:active,#aLinea:active,.elegir button:active{transform:translateY(2px);box-shadow:0 1px 0 #0f3a7a}
+.elegir{display:flex;flex-direction:column;gap:8px;grid-column:1/-1}.elegir p{margin:0;font-weight:700}.elegir button{padding:10px;font-size:1rem}
 [data-tema=quito] .credito{display:block}
 select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;padding:8px}
 .banderines,.viva{display:none}
@@ -210,18 +214,16 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
   <div class="enlinea" id="enLinea">
     <button id="aSolo" class="sec">Mejor jugar solo</button>
     <h3 class="enlinea-titulo">Jugar en línea (4 personas)</h3>
-    <div class="ayuda etq">
-      <p><b>Todos:</b> escribe tu nombre y pulsa <b>Entrar al lobby</b>.</p>
-      <p><b>Si eres el anfitrión:</b> escribe el nombre de la sala, pulsa <b>Crear sala</b> y espera a tus amigos. Cuando estén todos pulsa <b>Empezar partida</b> (los asientos vacíos los juega la PC).</p>
-      <p><b>Si eres jugador:</b> busca la sala de tu amigo en la lista de salas activas, pulsa <b>Entrar</b> y espera a que el anfitrión empiece.</p>
-    </div>
+    <p class="ayuda etq"><b>Todos:</b> escribe tu nombre y pulsa <b>Entrar al lobby</b>.</p>
     <label>Tu nombre <input id="redNombre" maxlength="14" autocomplete="nickname"></label>
     <button id="lobEntrar" hidden>Entrar al lobby</button>
     <p id="redEstado" class="etq" aria-live="polite"></p>
     <div id="lobby" class="lobby">
       <h4>Personas en el lobby</h4><ul id="lobGente"></ul>
+      <p id="ayudaAnf" class="ayuda etq"><b>Si eres el anfitrión:</b> escribe el nombre de la sala, pulsa <b>Crear sala</b> y espera a tus amigos. Cuando estén todos pulsa <b>Empezar partida</b> (los asientos vacíos los juega la PC).</p>
       <label id="salaNombreEt">Nombre de la sala <input id="salaNombre" maxlength="20" placeholder="Ej: Los del barrio"></label>
       <button id="redCrear">Crear sala</button>
+      <p id="ayudaJug" class="ayuda etq"><b>Si eres jugador:</b> busca la sala de tu amigo en esta lista, pulsa <b>Entrar</b> y espera a que el anfitrión empiece.</p>
       <h4>Lista de salas activas</h4><ul id="lobSalas"></ul>
       <h4 id="salaTitulo" hidden>Tu sala</h4>
       <ol id="redLista" class="etq" hidden></ol>
@@ -341,7 +343,13 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <h2 id="regTitulo">Reglas del juego</h2>
     <p>Se juega en parejas, tú y tu compañero (el de enfrente) contra los otros dos. Gana la primera pareja que llega a <b>40 puntos</b>.</p>
     <h3>Las cartas</h3>
-    <p>Baraja de 40 cartas: del As al 7 y J, Q, K (se quitan 8, 9 y 10). Cada uno recibe 5 cartas y juega una por turno, en sentido del reloj. Cuando todos se quedan sin cartas se reparte otra vez, hasta acabar el mazo.</p>
+    <p>Baraja de 40 cartas: del As al 7 y J, Q, K (se quitan 8, 9 y 10). Cada uno recibe 5 cartas y juega una por turno; el turno pasa al jugador de la derecha. Cuando todos se quedan sin cartas se reparte otra vez, hasta acabar el mazo.</p>
+    <h3>Antes de repartir</h3>
+    <ul>
+      <li><b>Sorteo:</b> al empezar la partida las 40 cartas quedan regadas boca abajo en la mesa y cada uno saca una (tú tocas la tuya). La carta más alta reparte (la K es la mayor); si empatan, vuelven a sacar solo los empatados.</li>
+      <li><b>Partir o repartir:</b> en cada mazo, quien reparte elige <b>Partir</b> (se baraja) o <b>Repartir</b> sin partir; si no parte, la pareja rival gana 2. La PC siempre parte.</li>
+      <li><b>Reparto:</b> 5 cartas a cada jugador, empezando por el de la derecha de quien reparte; ese jugador es el primero en jugar.</li>
+    </ul>
     <h3>Cómo se levanta</h3>
     <ul>
       <li><b>Igual:</b> una carta levanta la de su mismo número en la mesa.</li>
@@ -353,10 +361,16 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <ul>
       <li><b>Caída (2):</b> levantar con la misma carta que acaba de botar el rival.</li>
       <li><b>Limpia (2):</b> dejar la mesa vacía.</li>
-      <li><b>Partir:</b> antes de repartir, quien reparte parte el mazo; si no parte, la pareja rival gana 2.</li>
+      <li><b>No partir (2):</b> la pareja rival de quien reparte sin partir el mazo.</li>
       <li><b>Ronda (4):</b> recibir tres cartas del mismo número. Hay que reclamarla con <b>¡Reclamar ronda!</b> en tu turno antes de lanzar la primera carta; si te olvidas, la pierdes. <b>Cuatro iguales</b> ganan la partida.</li>
-      <li><b>Cartón:</b> al acabar el mazo, la pareja con 20 cartas o más suma 6 puntos, y 2 más por cada 2 cartas desde ahí (21 o 22 cartas = 8). Con 38 puntos o más el cartón ya no cuenta.</li>
-      <li><b>En 38 solo se sale con caída:</b> la pareja que tiene 38 ya no suma con limpia, ronda ni cartón; para llegar a 40 necesita una caída. Cuatro iguales igual ganan.</li>
+      <li><b>Cartón:</b> al acabar el mazo, la pareja con 20 cartas o más suma 6 puntos, y 2 más por cada 2 cartas desde ahí (21 o 22 cartas = 8). Con 38 puntos o más el cartón ya no cuenta. En el marcador, el cartón se ve como un mazo de cartas que crece con cada carta que se lleva la pareja.</li>
+      <li><b>En 38 solo se sale con caída:</b> la pareja que tiene 38 ya no suma con limpia, ronda, cartón ni con el "no partir" del rival; para llegar a 40 necesita una caída. Cuatro iguales igual ganan.</li>
+    </ul>
+    <h3>Jugar en línea</h3>
+    <ul>
+      <li>Al abrir la página eliges <b>Jugar en línea</b> o <b>Jugar solo</b>; después puedes cambiar con <b>Mejor jugar solo</b> o <b>Mejor jugar en línea</b>.</li>
+      <li><b>Parejas:</b> en la sala, el anfitrión y quien se siente en el otro asiento de la <b>pareja A</b> juegan juntos. Antes de empezar, cada invitado puede pulsar <b>Sentarme aquí</b> en un asiento libre para elegir su pareja. Los asientos vacíos los juega la PC.</li>
+      <li><b>Si se te recarga la página:</b> entra de nuevo al lobby y pulsa <b>Volver a la partida</b> en tu sala; mientras tanto la PC juega por ti. Si se va el anfitrión, la sala se cierra.</li>
     </ul>
     <div class="cfg-botones"><button value="cancel">Cerrar</button></div>
   </form>
@@ -1127,7 +1141,13 @@ tema($('tema').value);
 $('tema').onchange = () => tema($('tema').value);
 
 
-function botonSonido() { $('sonido').textContent = 'Sonido: ' + (audio.on ? 'sí' : 'no'); $('sonido').setAttribute('aria-pressed', audio.on); }
+// Bocina: amarilla con ondas cuando suena; transparente y tachada cuando está apagada.
+function botonSonido() {
+  const b = $('sonido'), on = audio.on;
+  b.className = on ? 'bocina' : 'bocina sec';
+  b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Sonido activado' : 'Sonido apagado'); b.title = on ? 'Sonido: sí' : 'Sonido: no';
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
+}
 $('sonido').onclick = () => { audio.on = !audio.on; botonSonido(); };
 botonSonido();
 // Panel de configuración: frases por momento del juego.
@@ -1333,7 +1353,7 @@ const red = (() => {
   function controles() {
     const en = !!dentro;
     for (const id of ['redCrear', 'redUnir', 'redCodigo']) $(id).disabled = en;
-    $('salaTitulo').hidden = !en; $('salaNombreEt').hidden = $('redCrear').hidden = en;
+    $('salaTitulo').hidden = !en; $('salaNombreEt').hidden = $('redCrear').hidden = $('ayudaAnf').hidden = $('ayudaJug').hidden = en;
     $('redSalir').hidden = !en; $('redEmpezar').hidden = !(en && r.host);
     // En la sala manda el anfitrión: los demás no cambian modo, dificultad ni empiezan partidas.
     for (const id of ['modo', 'nivel']) $(id).disabled = en && !r.host;
@@ -1508,12 +1528,14 @@ function mesaQuieta() {
 mesaQuieta();
 $('enLinea').hidden = true;
 {
-  const caja = Object.assign(document.createElement('div'), { className: 'partir' });
+  // Arriba del panel, donde luego salen "Mejor jugar solo" / "Mejor jugar en línea".
+  const caja = Object.assign(document.createElement('div'), { className: 'elegir' });
   const b = (t, f) => Object.assign(document.createElement('button'), { className: 'forma', textContent: t, onclick: f });
   caja.append(Object.assign(document.createElement('p'), { textContent: '¿Cómo quieres jugar?' }),
-    b('Jugar en línea', () => { modoJuego = 'linea'; $('enLinea').hidden = false; $('aLinea').hidden = true; $('mesa').replaceChildren(); $('msg').textContent = 'Escribe tu nombre y entra al lobby: ahí creas una sala o entras a la de un amigo.'; $('redNombre').focus(); }),
-    b('Jugar solo', () => { modoJuego = 'solo'; $('aLinea').hidden = false; $('nueva').disabled = false; $('mesa').replaceChildren(); nueva(); }));
-  $('mesa').replaceChildren(caja);
+    b('Jugar en línea', () => { modoJuego = 'linea'; caja.remove(); $('enLinea').hidden = false; $('aLinea').hidden = true; $('msg').textContent = 'Escribe tu nombre y entra al lobby: ahí creas una sala o entras a la de un amigo.'; $('redNombre').focus(); }),
+    b('Jugar solo', () => { modoJuego = 'solo'; caja.remove(); $('aLinea').hidden = false; $('nueva').disabled = false; nueva(); }));
+  document.querySelector('.lateral').prepend(caja);
+  $('msg').textContent = 'Elige arriba a la izquierda: Jugar en línea o Jugar solo.';
   $('nueva').disabled = true;
 }
 // Desde el panel en línea se puede pasar a jugar solo (sale de la sala si estaba en una).
@@ -1542,7 +1564,13 @@ setInterval(() => {
 const canelas = new Audio('sonidos/canelas.mp3');
 let canelasDesde = Date.now() + 60000, canelasOn = true;
 try { canelasOn = localStorage.getItem('canelas') !== 'no'; } catch {}
-const botonCanelas = () => { $('canelasBtn').textContent = 'Haber las canelas: ' + (canelasOn ? 'sí' : 'no'); $('canelasBtn').setAttribute('aria-pressed', canelasOn); };
+// Botella: amarilla y llena cuando suena "Haber las canelas"; transparente, vacía y tachada cuando no.
+const botonCanelas = () => {
+  const b = $('canelasBtn');
+  b.className = canelasOn ? 'bocina' : 'bocina sec';
+  b.setAttribute('aria-pressed', canelasOn); b.setAttribute('aria-label', 'Haber las canelas: ' + (canelasOn ? 'sí' : 'no')); b.title = b.getAttribute('aria-label');
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10 2h4v4.5c2.3 1 3.5 2.7 3.5 5V21a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9.5c0-2.3 1.2-4 3.5-5z"/><path d="M9.5 4h5"/>${canelasOn ? '<path d="M7.5 13h9v8h-9z" fill="currentColor" stroke="none"/>' : '<path d="M4 22L20 2" stroke-linecap="round"/>'}</svg>`;
+};
 botonCanelas();
 $('canelasBtn').onclick = () => { canelasOn = !canelasOn; botonCanelas(); if (!canelasOn) canelas.pause(); try { localStorage.setItem('canelas', canelasOn ? 'si' : 'no'); } catch {} };
 setInterval(() => {
