@@ -28,6 +28,8 @@ body{margin:0;min-height:100vh;background:var(--fondo);background-color:var(--ba
 .vic-caja button.sec{color:#fff}
 .credito{display:none;font-size:.7rem;opacity:.7;margin:0}
 [hidden]{display:none!important}
+button:disabled{opacity:.45;cursor:not-allowed}
+#aSolo,#aLinea{background:#2e7d32;color:#fff;border-color:#2e7d32}#aSolo:hover,#aLinea:hover{background:#388e3c}
 [data-tema=quito] .credito{display:block}
 select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;padding:8px}
 .banderines,.viva{display:none}
@@ -206,6 +208,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 <div class="juego">
 <aside class="lateral">
   <div class="enlinea" id="enLinea">
+    <button id="aSolo" class="sec">Mejor jugar solo</button>
     <h3 class="enlinea-titulo">Jugar en línea (4 personas)</h3>
     <div class="ayuda etq">
       <p><b>Todos:</b> escribe tu nombre y pulsa <b>Entrar al lobby</b>.</p>
@@ -227,6 +230,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     </div>
     <input id="redCodigo" hidden><button id="redUnir" hidden></button><!-- el botón Entrar de cada sala usa estos dos -->
   </div>
+  <button id="aLinea" class="sec" hidden>Mejor jugar en línea</button>
   <label>Tema
     <select id="tema">
       <option value="quito">Fiestas de Quito día</option>
@@ -359,7 +363,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 </dialog>
 <script src="juego.js?v=20261214r38"></script>
 <script>
-let st, timer = null, ocupado = false, ultimoMsg = '', sinDealer = false;
+let st, timer = null, ocupado = false, ultimoMsg = '', sinDealer = false, modoJuego = ''; // modoJuego: '' hasta elegir, 'solo' o 'linea'
 const $ = id => document.getElementById(id);
 const nom = c => nombre(c.v) + ' de ' + { '♠': 'picas', '♥': 'corazones', '♦': 'diamantes', '♣': 'tréboles' }[c.p]; // en texto: los símbolos salían como emoji
 
@@ -917,6 +921,11 @@ function nueva() {
   if (st.n === 4) st.log.push(`Tu compañero hoy juega al ${Math.round(st.capacidad * 100)}%`);
   st.log.push(`Modo ${$('modo').selectedOptions[0].text}: ronda ${st.reglas.ronda}, desde ${st.reglas.sinCarton} no cuenta el cartón`);
   $('msg').textContent = '';
+  if (red.repeticion) { // volviste a una partida en línea: se rehace sin animaciones y se sigue
+    red.repeticion.forEach(m => red.aplicar(m)); red.repeticion = null;
+    sinDealer = false; $('mesa').replaceChildren(); render();
+    return turnoPC();
+  }
   sortear(() => {
     if (st.fin !== null) { decir(st.cuatroIguales, 'gana'); celebrarVictoria(); } // le salieron 4 iguales: gana de una
     else decir((st.turno + 1) % st.n, 'fotocopia'); // el segundo en turno "saca la fotocopia"
@@ -1264,8 +1273,9 @@ const lobby = (() => {
       const salas = Object.entries(s.val() || {});
       $('lobSalas').replaceChildren(...salas.length ? salas.map(([codigo, v]) => {
         const libre = !v.jugando && v.jugadores < 4 && $('redSalir').hidden; // ya dentro de una sala no se entra a otra
-        const b = libre && Object.assign(document.createElement('button'), { textContent: 'Entrar' });
-        if (b) b.onclick = () => { $('redCodigo').value = codigo; $('redUnir').click(); };
+        const volver = v.jugando && $('redSalir').hidden && red.guardada() === codigo; // recargaste en medio de la partida
+        const b = (libre || volver) && Object.assign(document.createElement('button'), { textContent: volver ? 'Volver a la partida' : 'Entrar' });
+        if (b) b.onclick = volver ? () => red.volver(codigo) : () => { $('redCodigo').value = codigo; $('redUnir').click(); };
         return li(`${v.nombre || 'Sala de ' + v.anfitrion} (${v.anfitrion}) · ${v.jugadores}/4${v.jugando ? ' · jugando' : ''}`, b);
       }) : [li('Nadie ha creado una sala todavía')]);
     });
@@ -1288,7 +1298,7 @@ const red = (() => {
   // Antes iba celular a celular con PeerJS, pero con datos móviles casi nunca conectaba: ahora todo pasa por Firebase.
   // Cada mensaje se escribe en partidas/<código>/msgs y todos los de la sala lo leen; quién sigue conectado, en .../gente.
   const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  let dentro = null, yoId = null, yo = 0, nombres = [null, null, null, null], ids = [null, null, null, null], cola = [], inicio = null, apagar = [];
+  let dentro = null, yoId = null, yo = 0, nombres = [null, null, null, null], ids = [null, null, null, null], claves = [null, null, null, null], cola = [], inicio = null, apagar = [];
   const r = { activa: false, host: false };
   const estado = t => { $('redEstado').textContent = t; };
   const g = j => (j + yo) % 4, l = gl => (gl - yo + 4) % 4; // asiento global <-> lugar en mi mesa (yo abajo = 0)
@@ -1301,6 +1311,7 @@ const red = (() => {
   function escuchar(alLlegar) {
     const [f] = lobby.fb(), desde = f.push(ruta('msgs')).key;
     apagar.push(f.onChildAdded(f.query(ruta('msgs'), f.orderByKey(), f.startAt(desde)), s => { const d = s.val(); if (d.de !== yoId) alLlegar(d); }));
+    return desde;
   }
   async function conectar() {
     await lobby.entrar();
@@ -1311,9 +1322,13 @@ const red = (() => {
   function lista() {
     if (r.host && r.codigo) lobby.sala(r.codigo, { nombre: r.nombreSala, anfitrion: nombres[0], jugadores: nombres.filter(Boolean).length, jugando: r.activa });
     $('redLista').hidden = false;
-    $('redLista').replaceChildren(...nombres.map((n, k) => Object.assign(document.createElement('li'), {
-      textContent: `${n ?? 'PC (asiento libre)'}${k === yo ? ' (tú)' : ''} · pareja ${k % 2 ? 'B' : 'A'}`
-    })));
+    $('redLista').replaceChildren(...nombres.map((n, k) => {
+      const e = Object.assign(document.createElement('li'), { textContent: `${n ?? 'PC (asiento libre)'}${k === yo ? ' (tú)' : ''} · pareja ${k % 2 ? 'B' : 'A'} ` });
+      // Para elegir pareja: antes de empezar, un invitado puede pasarse a un asiento libre (A = con el anfitrión).
+      if (n === null && dentro && !r.host && !r.activa)
+        e.append(Object.assign(document.createElement('button'), { className: 'sec', textContent: 'Sentarme aquí', onclick: () => enviarTodos({ t: 'mover', s: k }) }));
+      return e;
+    }));
   }
   function controles() {
     const en = !!dentro;
@@ -1321,7 +1336,8 @@ const red = (() => {
     $('salaTitulo').hidden = !en; $('salaNombreEt').hidden = $('redCrear').hidden = en;
     $('redSalir').hidden = !en; $('redEmpezar').hidden = !(en && r.host);
     // En la sala manda el anfitrión: los demás no cambian modo, dificultad ni empiezan partidas.
-    for (const id of ['nueva', 'modo', 'nivel']) $(id).disabled = en && !r.host;
+    for (const id of ['modo', 'nivel']) $(id).disabled = en && !r.host;
+    $('nueva').disabled = en ? !r.host : modoJuego !== 'solo'; // fuera de una sala, Nueva partida es solo para Jugar solo
     $('jugadores').disabled = r.activa;
   }
 
@@ -1335,10 +1351,17 @@ const red = (() => {
     f.onDisconnect(f.ref(db, 'partidas/' + r.codigo)).remove();
     escuchar(d => {
       if (d.t === 'hola') {
-        const k = nombres.indexOf(null, 1);
-        if (k < 0 || r.activa) return enviarTodos({ t: 'llena', para: d.de });
-        ids[k] = d.de; nombres[k] = String(d.nombre).slice(0, 14);
-        enviarTodos({ t: 'asiento', s: k, para: d.de }); enviarTodos({ t: 'lista', nombres }); lista();
+        // Vuelve quien recargó la página: recupera su asiento con la clave que recibió al sentarse.
+        const vuelve = r.activa && d.vuelve >= 1 && d.vuelve <= 3 && claves[d.vuelve] && claves[d.vuelve] === d.clave;
+        const k = vuelve ? d.vuelve : nombres.indexOf(null, 1);
+        if (!vuelve && (k < 0 || r.activa)) return enviarTodos({ t: 'llena', para: d.de });
+        ids[k] = d.de; nombres[k] = String(d.nombre).slice(0, 14); claves[k] = String(d.clave || '');
+        enviarTodos({ t: 'asiento', s: k, para: d.de, vuelve }); enviarTodos({ t: 'lista', nombres }); lista();
+      } else if (d.t === 'mover' && !r.activa) {
+        const k = ids.indexOf(d.de), s = d.s;
+        if (k < 1 || !(s >= 1 && s <= 3) || nombres[s] !== null) return;
+        [ids[s], nombres[s], claves[s]] = [ids[k], nombres[k], claves[k]]; ids[k] = nombres[k] = claves[k] = null;
+        enviarTodos({ t: 'asiento', s, para: d.de }); enviarTodos({ t: 'lista', nombres }); lista();
       } else if (d.t === 'jugada' && ids.includes(d.de)) recibir(d);
     });
     // Quien se va (cierra la página o pierde la conexión) desaparece de gente: su asiento lo juega la PC.
@@ -1354,7 +1377,9 @@ const red = (() => {
     controles(); lista(); // controles antes: al publicar la sala el lobby se redibuja y no debe ofrecer "Entrar" a la propia
   }
 
-  async function unir() {
+  // Lo que guarda el invitado para volver si recarga la página: sala, asiento y clave.
+  const guardar = v => { try { v ? localStorage.setItem('volver', JSON.stringify(v)) : localStorage.removeItem('volver'); } catch {} };
+  async function unir(vuelta) {
     const codigo = $('redCodigo').value.trim().toUpperCase();
     if (codigo.length !== 5) return estado('El código tiene 5 letras');
     const fb = await conectar(); if (!fb) return;
@@ -1362,11 +1387,15 @@ const red = (() => {
     if (!(await f.get(f.ref(db, 'salas/' + codigo))).exists()) return estado('No existe una sala con ese código (revisa las letras)');
     r.host = false; r.codigo = codigo; dentro = true; yoId = f.push(f.ref(db, 'x')).key;
     estado('Conectando…');
-    escuchar(d => {
+    const clave = vuelta ? vuelta.clave : Math.random().toString(36).slice(2, 12);
+    const desde = escuchar(d => {
       if (d.para && d.para !== yoId) return;
-      if (d.t === 'asiento') { yo = d.s; estado(`En la sala ${codigo}. Espera a que el anfitrión empiece.`); }
+      if (d.t === 'asiento') {
+        yo = d.s; guardar({ codigo, s: d.s, clave }); lista();
+        if (d.vuelve) reanudar(desde); else estado(`En la sala ${codigo}. Espera a que el anfitrión empiece.`);
+      }
       else if (d.t === 'lista') { nombres = cuatro(d.nombres); lista(); }
-      else if (d.t === 'llena') { estado('La sala está llena o la partida ya empezó'); salir(true); }
+      else if (d.t === 'llena') { estado(vuelta ? 'No se pudo volver: tu asiento ya no está libre' : 'La sala está llena o la partida ya empezó'); if (vuelta) guardar(null); salir(true); }
       else if (d.t === 'inicio') iniciar(d);
       else if (d.t === 'jugada') recibir(d);
     });
@@ -1377,8 +1406,21 @@ const red = (() => {
       if (s.exists()) habia = true;
       else if (habia && dentro) { estado('Se cortó la conexión con el anfitrión'); salir(true); }
     }));
-    enviarTodos({ t: 'hola', nombre: miNombre() });
+    enviarTodos({ t: 'hola', nombre: miNombre(), clave, ...(vuelta && { vuelve: vuelta.s }) });
     controles();
+  }
+
+  // Al volver: se leen los mensajes de la sala hasta ahora y se rehace la partida desde el último "inicio", sin animaciones.
+  async function reanudar(desde) {
+    const [f] = lobby.fb(), msgs = [];
+    (await f.get(f.query(ruta('msgs'), f.orderByKey(), f.endBefore(desde)))).forEach(c => { msgs.push(c.val()); });
+    const k = msgs.map(m => m.t).lastIndexOf('inicio');
+    if (k < 0) return estado('No se encontró la partida');
+    inicio = msgs[k]; nombres = cuatro(inicio.nombres); nombres[yo] = miNombre(); r.activa = true;
+    $('modo').value = inicio.modo; $('jugadores').value = '4';
+    r.repeticion = msgs.slice(k + 1).filter(m => m.t === 'jugada');
+    lista(); controles(); estado('¡Volviste a la partida!');
+    nueva();
   }
 
   function iniciar(d) {
@@ -1390,6 +1432,7 @@ const red = (() => {
   function recibir(d) { cola.push(d); if (r.activa && !ocupado) turnoPC(); }
   function salir(callado) {
     const estaba = r.activa;
+    if (!callado) guardar(null); // salió a propósito: ya no hay a dónde volver
     if (r.host && r.codigo) lobby.sala(r.codigo, null);
     if (dentro && lobby.fb()) {
       const [f] = lobby.fb();
@@ -1400,7 +1443,7 @@ const red = (() => {
     dentro = null; r.codigo = null; r.activa = false; r.host = false; yo = 0; nombres = [null, null, null, null]; ids = [null, null, null, null];
     $('redLista').hidden = true; controles();
     if (!callado) estado('');
-    if (estaba) nueva(); // vuelve a jugar contra la PC
+    if (estaba) mesaQuieta(); // queda en el lobby con la mesa vacía (Mejor jugar solo para jugar contra la PC)
   }
 
   Object.assign(r, {
@@ -1414,6 +1457,15 @@ const red = (() => {
     siguiente() { return cola.length && l(cola[0].g) === st.turno ? cola.shift() : null; },
     juegaPC: j => r.host && nombres[g(j)] === null,
     cantar: j => enviarTodos({ t: 'jugada', g: g(j), ronda: true }),
+    volver(codigo) { let v = null; try { v = JSON.parse(localStorage.getItem('volver')); } catch {} if (v && v.codigo === codigo) { $('redCodigo').value = codigo; unir(v); } },
+    guardada() { try { return JSON.parse(localStorage.getItem('volver'))?.codigo; } catch { return null; } },
+    // Rehace una jugada que ya pasó (al volver a la partida).
+    aplicar(m) {
+      const j = l(m.g);
+      if (m.ronda) cantarRonda(st, j);
+      else if (m.parte !== undefined) { if (!m.parte) noParte(st); }
+      else jugar(st, j, m.i, m.e ? m.e.map(x => st.mesa[x]) : undefined);
+    },
     partir: p => enviarTodos({ t: 'jugada', g: g(0), parte: p }),
     esPersona: j => nombres[g(j)] !== null,
     // Lo que decidió quien reparte (si ya llegó): true parte, false no parte.
@@ -1434,7 +1486,7 @@ const red = (() => {
   try { $('redNombre').value = localStorage.getItem('nombre') || ''; } catch {}
   $('redNombre').onchange = () => { try { localStorage.setItem('nombre', miNombre()); } catch {} };
   $('redCrear').onclick = crear;
-  $('redUnir').onclick = unir;
+  $('redUnir').onclick = () => unir();
   $('redEmpezar').onclick = () => r.otra();
   $('redSalir').onclick = () => salir();
   $('redNombre').onkeydown = e => { if (e.key === 'Enter') $('lobEntrar').click(); };
@@ -1444,7 +1496,37 @@ const red = (() => {
 })();
 
 $('nueva').onclick = () => red.otra();
-nueva();
+
+// Al abrir la página: elegir Jugar en línea (se abre el lobby) o Jugar solo (contra la PC).
+// Mesa sin partida (sin cartas ni jugadas de la PC) mientras se elige o se está en el lobby.
+function mesaQuieta() {
+  clearTimeout(timer); clearTimeout(apuro); conteoId++; $('conteo').hidden = true; $('victoria').hidden = true;
+  st = nuevaPartida(Math.random, 'clasico', +$('jugadores').value);
+  st.manos = st.manos.map(() => []); sinDealer = true; ocupado = true; render();
+  $('msg').textContent = '';
+}
+mesaQuieta();
+$('enLinea').hidden = true;
+{
+  const caja = Object.assign(document.createElement('div'), { className: 'partir' });
+  const b = (t, f) => Object.assign(document.createElement('button'), { className: 'forma', textContent: t, onclick: f });
+  caja.append(Object.assign(document.createElement('p'), { textContent: '¿Cómo quieres jugar?' }),
+    b('Jugar en línea', () => { modoJuego = 'linea'; $('enLinea').hidden = false; $('aLinea').hidden = true; $('mesa').replaceChildren(); $('msg').textContent = 'Escribe tu nombre y entra al lobby: ahí creas una sala o entras a la de un amigo.'; $('redNombre').focus(); }),
+    b('Jugar solo', () => { modoJuego = 'solo'; $('aLinea').hidden = false; $('nueva').disabled = false; $('mesa').replaceChildren(); nueva(); }));
+  $('mesa').replaceChildren(caja);
+  $('nueva').disabled = true;
+}
+// Desde el panel en línea se puede pasar a jugar solo (sale de la sala si estaba en una).
+$('aSolo').onclick = () => {
+  if (!$('redSalir').hidden) $('redSalir').click();
+  modoJuego = 'solo'; $('enLinea').hidden = true; $('aLinea').hidden = false; $('nueva').disabled = false; $('mesa').replaceChildren(); nueva();
+};
+// Y de solo a en línea: se deja la partida contra la PC y se abre el lobby.
+$('aLinea').onclick = () => {
+  modoJuego = 'linea'; mesaQuieta(); $('mesa').replaceChildren();
+  $('aLinea').hidden = true; $('enLinea').hidden = false; $('nueva').disabled = true;
+  $('msg').textContent = 'Escribe tu nombre y entra al lobby: ahí creas una sala o entras a la de un amigo.'; $('redNombre').focus();
+};
 
 // Sin tocar nada 1 minuto: sale en la mesa una de estas animaciones al azar y se queda hasta que alguien toque o juegue.
 var proximaOcio = Date.now() + 60000; // var: hacer() puede llamar a quitarOcio antes de llegar aquí
