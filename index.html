@@ -52,6 +52,12 @@ select{background:var(--carta);color:var(--negro);border:0;border-radius:8px;pad
 .fichas .junta{animation:junta .9s ease-in forwards}
 @keyframes junta{60%{transform:none}to{transform:translateX(calc(var(--i,0) * -6px)) scaleY(.4);opacity:0}}
 .pts small{opacity:.8}
+/* Cartón: las cartas levantadas se apilan de lado; el mazo crece con cada carta (sin números, como en la mesa). */
+.pts:has(.pila){display:grid;grid-template-columns:1fr 70px;column-gap:8px}.pts>*{grid-column:1}
+.pila{position:relative;width:70px;grid-column:2;grid-row:1/4;align-self:center}
+.pila:not(:empty){margin-bottom:16px}.pila:not(:empty)::after{content:"Cartón";position:absolute;top:calc(100% + 2px);left:0;width:44px;text-align:center;font-size:.75rem;font-weight:700;opacity:.9}
+.pila i{position:absolute;left:calc(var(--k) * .6px);bottom:calc(var(--k) * 1.3px);width:44px;height:62px;border-radius:5px;background:#fbf7ea;border:1px solid #9a8f78;box-shadow:0 1px 1px rgba(0,0,0,.25)}
+.pila i.nuevo{animation:ficha .45s ease-out}
 button{background:var(--acento);color:var(--negro);border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
 .fila{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:110px;align-items:center}
 /* Mesa cuadrada con un jugador por lado: arriba (pareja o PC), derecha Rival 1, izquierda Rival 2, abajo tú. */
@@ -186,6 +192,11 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 <aside class="lateral">
   <div class="enlinea" id="enLinea">
     <h3 class="enlinea-titulo">Jugar en línea (4 personas)</h3>
+    <div class="ayuda etq">
+      <p><b>Todos:</b> escribe tu nombre y pulsa <b>Entrar al lobby</b>.</p>
+      <p><b>Si eres el anfitrión:</b> escribe el nombre de la sala, pulsa <b>Crear sala</b> y espera a tus amigos. Cuando estén todos pulsa <b>Empezar partida</b> (los asientos vacíos los juega la PC).</p>
+      <p><b>Si eres jugador:</b> busca la sala de tu amigo en la lista de salas activas, pulsa <b>Entrar</b> y espera a que el anfitrión empiece.</p>
+    </div>
     <label>Tu nombre <input id="redNombre" maxlength="14" autocomplete="nickname"></label>
     <button id="lobEntrar" hidden>Entrar al lobby</button>
     <p id="redEstado" class="etq" aria-live="polite"></p>
@@ -269,13 +280,14 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
   <div id="lado-der" class="lado der"></div>
   <div id="dice" class="dice" aria-live="polite"></div>
   <div class="abajo">
+    <button id="cantarRonda" class="forma" hidden>¡Reclamar ronda!</button>
     <div id="msg" aria-live="polite"></div>
     <div id="mano" class="fila"></div>
     <div id="manoDealer" class="mano-dealer"></div>
   </div>
   <div class="marcador">
-    <div class="pts"><small id="n0">Tú</small><b id="p0">0</b><div class="fichas" id="f0" aria-hidden="true"></div><small id="c0"></small></div>
-    <div class="pts"><small id="n1">PC</small><b id="p1">0</b><div class="fichas" id="f1" aria-hidden="true"></div><small id="c1"></small></div>
+    <div class="pts"><small id="n0">Tú</small><b id="p0">0</b><div class="fichas" id="f0" aria-hidden="true"></div><div class="pila" id="c0" aria-hidden="true"></div></div>
+    <div class="pts"><small id="n1">PC</small><b id="p1">0</b><div class="fichas" id="f1" aria-hidden="true"></div><div class="pila" id="c1" aria-hidden="true"></div></div>
   </div>
   <span id="mazo" class="etq"></span>
 </main>
@@ -322,7 +334,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
     <ul>
       <li><b>Caída (2):</b> levantar con la misma carta que acaba de botar el rival.</li>
       <li><b>Limpia (2):</b> dejar la mesa vacía.</li>
-      <li><b>Ronda (4):</b> recibir tres cartas del mismo número. <b>Cuatro iguales</b> ganan la partida.</li>
+      <li><b>Ronda (4):</b> recibir tres cartas del mismo número. Hay que reclamarla con <b>¡Reclamar ronda!</b> en tu turno antes de lanzar la primera carta; si te olvidas, la pierdes. <b>Cuatro iguales</b> ganan la partida.</li>
       <li><b>Cartón:</b> al acabar el mazo, la pareja con 20 cartas o más suma 6 puntos, y 2 más por cada 2 cartas desde ahí (21 o 22 cartas = 8). Con 38 puntos o más el cartón ya no cuenta.</li>
       <li><b>En 38 solo se sale con caída:</b> la pareja que tiene 38 ya no suma con limpia, ronda ni cartón; para llegar a 40 necesita una caída. Cuatro iguales igual ganan.</li>
     </ul>
@@ -333,7 +345,7 @@ button.sec{background:transparent;border:1px solid currentColor;color:inherit}
 <script>
 let st, timer = null, ocupado = false, ultimoMsg = '';
 const $ = id => document.getElementById(id);
-const nom = c => nombre(c.v) + c.p;
+const nom = c => nombre(c.v) + ' de ' + { '♠': 'picas', '♥': 'corazones', '♦': 'diamantes', '♣': 'tréboles' }[c.p]; // en texto: los símbolos salían como emoji
 
 // Frases de mesa quiteña. El usuario las cambia en Configuración (se guardan en localStorage).
 // Cada momento del juego tiene su frase quiteña (las dio el usuario). Se editan en Configuración.
@@ -609,6 +621,17 @@ function fichas(j) {
   } else dibujar(perros, tantos, { perros: 0, tantos: Math.max(0, tantos - antes % 10 / 2) }, false);
 }
 
+const enPila = [0, 0];
+function pila(j) {
+  const n = st.carton[j], p = $('c' + j);
+  if (n === enPila[j] && p.childElementCount === n) return;
+  const antes = n > enPila[j] ? enPila[j] : n; // si el mazo se contó (cartón a 0) no anima
+  enPila[j] = n;
+  p.style.height = n ? 62 + n * 1.3 + 'px' : '';
+  p.title = n ? 'Cartón de la pareja' : '';
+  p.replaceChildren(...[...Array(n)].map((_, k) => { const c = document.createElement('i'); c.style.setProperty('--k', k); if (k >= antes) { c.className = 'nuevo'; c.style.animationDelay = (k - antes) * 70 + 'ms'; } return c; }));
+}
+
 // Lado de la mesa de cada jugador; el turno va abajo → derecha → arriba → izquierda.
 const lado = j => j === 0 ? 'abajo' : st.n === 2 ? 'arriba' : ['', 'der', 'arriba', 'izq'][j];
 
@@ -618,6 +641,7 @@ function render() {
   for (const j of [0, 1]) {
     $('p' + j).textContent = st.pts[j] - cartonPendiente[j]; // el cartón no se sabe hasta contarlo, como en la mesa
     fichas(j);
+    pila(j);
   }
   $('mazo').textContent = 'Mazo: ' + st.mazo.length;
   $('rondaMarca').textContent = `Ronda ${st.repartos} de ${40 / (5 * st.n)}`; // 4 rondas en 1 contra 1, 2 en 2 contra 2
@@ -648,6 +672,7 @@ function render() {
     d.onmouseleave = d.onblur = quitarPrevia;
     return d;
   }));
+  $('cantarRonda').hidden = !(st.turno === 0 && st.fin === null && !ocupado && eligiendo === null && st.rondaPend[0] !== undefined);
   $('log').textContent = st.log.slice(-40).reverse().join('\n'); // lo último arriba
   if (st.fin !== null && !cartonPendiente.some(Boolean)) $('msg').textContent = st.fin === 0 ? (st.n === 4 ? '¡Ganaron tú y tu pareja! 🎉' : '¡Ganaste! 🎉') : (st.n === 4 ? 'Ganaron los rivales' : 'Ganó la computadora');
 }
@@ -747,7 +772,7 @@ function hacer(j, i, eleccion, remota) {
   if (red.activa && !remota) red.enviar(j, i, eleccion); // antes de jugar: la mesa aún está como la ven los demás
   quitarOcio();
   ocupado = true; clearTimeout(apuro);
-  const antes = [...st.mesa], rondasAntes = st.rondas.length, ult = ultimaRival(st, j);
+  const antes = [...st.mesa], ult = ultimaRival(st, j);
   const ultimaDeMano = st.manos.flat().length === 1, mazosAntes = st.mazosTerminados || 0;
   const r = jugar(st, j, i, eleccion), e = explicar(r.carta, r.tomadas, ult), toma = r.tomadas.length > 0;
   if ((st.mazosTerminados || 0) > mazosAntes) cartonPendiente = [...st.cartonPuntos];
@@ -804,14 +829,24 @@ function hacer(j, i, eleccion, remota) {
         const tipo = st.pts[1 - st.fin] < 10 ? 'zapateros' : r.caida || cuatro ? 'gana' : null;
         if (tipo) decir(cuatro ? st.cuatroIguales : st.fin, tipo); else audio.gana();
         celebrarVictoria();
-      } else if (st.rondas.length > rondasAntes) decir(st.rondas[rondasAntes], 'ronda');
-      else if (ultimaDeMano) {
+      } else if (ultimaDeMano) {
         const seco = [0, 1].find(eq => secas[eq] >= 2);
         if (seco !== undefined) { secas[seco] = 0; decir(seco, 'panAgua'); } else botica();
       }
       turnoPC();
   }
 }
+
+// "¡Ronda, juez!": quien tiene ronda la reclama en su turno antes de lanzar; si lanza sin reclamarla, la pierde.
+function reclamar(j, remota) {
+  if (red.activa && !remota) red.cantar(j);
+  if (!cantarRonda(st, j)) return;
+  sello('¡RONDA, JUEZ!', 0);
+  decir(j, 'ronda');
+  render();
+  if (st.fin !== null) celebrarVictoria();
+}
+$('cantarRonda').onclick = () => reclamar(0);
 
 // La dificultad elegida es de los rivales. Tu compañero juega Avispado, pero cada partida le toca una capacidad
 // al azar entre 70 y 100%: en esa proporción de jugadas piensa como Avispado y en las demás como Entrenadito.
@@ -820,11 +855,13 @@ const nivelPC = j => st.n === 4 && j === 2 ? (Math.random() < st.capacidad ? 'di
 function turnoPC() {
   if (st.fin === null && st.turno !== 0 && red.activa) {
     const d = red.siguiente(); // jugada que llegó de otro navegador
+    if (d && d.ronda) { reclamar(st.turno, true); ocupado = true; timer = setTimeout(() => { ocupado = false; turnoPC(); }, T(1500)); return render(); }
     if (d) { ocupado = true; timer = setTimeout(() => hacer(st.turno, d.i, d.e && d.e.map(k => st.mesa[k]), true), T(300)); return render(); }
     if (!red.juegaPC(st.turno)) return render(); // le toca a otra persona: se espera su jugada
   }
   if (st.fin === null && st.turno !== 0) {
     ocupado = true;
+    if (st.rondaPend[st.turno] !== undefined) { reclamar(st.turno); timer = setTimeout(() => { ocupado = false; turnoPC(); }, T(1500)); return render(); } // la PC nunca se olvida
     const j = st.turno, [k, levanta] = decidir(st, j, nivelPC(j)), ult = ultimaRival(st, j);
     const avisa = ult && st.manos[j][k].v === ult.v && Math.random() < .5; // "Con esta te caigo"
     if (avisa) decir(j, 'conEsta');
@@ -856,7 +893,6 @@ function nueva() {
   st.log.push(`Modo ${$('modo').selectedOptions[0].text}: ronda ${st.reglas.ronda}, desde ${st.reglas.sinCarton} no cuenta el cartón`);
   $('msg').textContent = '';
   if (st.fin !== null) { decir(st.cuatroIguales, 'gana'); celebrarVictoria(); } // le salieron 4 iguales: gana de una
-  else if (st.rondas.length) decir(st.rondas[0], 'ronda');
   else decir((st.turno + 1) % st.n, 'fotocopia'); // el segundo en turno "saca la fotocopia"
   turnoPC();
 }
@@ -1231,6 +1267,7 @@ const red = (() => {
     // La próxima jugada llegada, si es de quien tiene el turno.
     siguiente() { return cola.length && l(cola[0].g) === st.turno ? cola.shift() : null; },
     juegaPC: j => r.host && nombres[g(j)] === null,
+    cantar: j => enviarTodos({ t: 'jugada', g: g(j), ronda: true }),
     enviar(j, i, eleccion) {
       const d = { t: 'jugada', g: g(j), i, e: eleccion ? eleccion.map(c => st.mesa.indexOf(c)) : null };
       enviarTodos(d);

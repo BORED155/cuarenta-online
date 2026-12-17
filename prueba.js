@@ -62,8 +62,17 @@ for (const [modo, esperado] of [['clasico', 4], ['todo2', 2]]) {
   p.mazo = [c(3), c(3, '♥'), c(3, '♦'), c(9), c(10), c(1), c(2), c(4), c(5), c(6)];
   p.manos = [[c(7)], []];
   J.jugar(p, 0, 0); // manos vacías: reparte y quien es mano recibe la ronda de 3
+  assert.equal(Math.max(...p.pts), 0, modo); // la ronda no suma hasta reclamarla
+  assert(J.cantarRonda(p, p.turno) && !J.cantarRonda(p, p.turno));
   assert.equal(Math.max(...p.pts), esperado, modo);
 }
+{ // si lanza sin reclamar, la pierde
+  const p = J.nuevaPartida(() => 0.5);
+  p.pts = [0, 0]; p.fin = null; p.mesa = []; p.rondaPend = { 0: 3 }; p.manos = [[c(7), c(9)], [c(1)]];
+  J.jugar(p, 0, 0);
+  assert(!J.cantarRonda(p, 0)); assert.equal(p.pts[0], 0);
+}
+console.log('OK reclamar ronda');
 for (const [modo, cuenta] of [['clasico', true], ['todo2', false]]) {
   const p = J.nuevaPartida(() => 0.5, modo);
   p.pts = [30, 0]; p.fin = null; p.carton = [22, 18]; p.mazo = []; p.manos = [[], []];

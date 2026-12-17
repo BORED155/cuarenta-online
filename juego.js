@@ -50,7 +50,7 @@ function nuevaPartida(rnd = Math.random, modo = 'clasico', n = 2, rot = 0) {
     nombres: n === 4 ? ['Tú', 'Rival 1', 'Compañero', 'Rival 2'] : ['Tú', 'PC'],
     equipos: n === 4 ? ['Nosotros', 'Ellos'] : ['Tú', 'PC'],
     pts: [0, 0], carton: [0, 0], mazo: [], mesa: [], manos: Array.from({ length: n }, () => []),
-    ultima: null, turno: 0, repartidor: ((n - 2 - rot) % n + n) % n, fin: null, log: [], rondas: []
+    ultima: null, turno: 0, repartidor: ((n - 2 - rot) % n + n) % n, fin: null, log: [], rondas: [], rondaPend: {}
   };
   nuevoMazo(st); // pasa el reparto al siguiente: reparte n-1 y el jugador 0 es mano
   return st;
@@ -86,7 +86,7 @@ function repartir(st) {
     const r = Object.keys(cuenta).find(v => cuenta[v] >= 3);
     if (r && cuenta[r] === 4) { st.cuatroIguales = j; sumar(st, j, 40 - st.pts[j % 2], `Cuatro ${nombre(+r)} (gana)`); } // 4 iguales: gana la partida
     else if (r && st.pts[j % 2] >= SOLO_CAIDA) st.log.push(`${st.nombres[j]}: ronda de ${nombre(+r)} no cuenta, en ${st.pts[j % 2]} solo se sale con caída`);
-    else if (r) { st.rondas.push(j); sumar(st, j, st.reglas.ronda, `Ronda de ${nombre(+r)}`); }
+    else if (r) st.rondaPend[j] = +r; // como en la mesa: hay que reclamarla en el primer turno o se pierde (ver cantarRonda)
   }
   st.turno = mano;
 }
@@ -102,8 +102,19 @@ function finDeMazo(st) {
   if (st.fin === null) nuevoMazo(st);
 }
 
+// El jugador j dice "¡ronda!" en su turno, antes de lanzar su primera carta del reparto.
+function cantarRonda(st, j) {
+  const v = st.rondaPend[j];
+  if (v === undefined) return false;
+  delete st.rondaPend[j];
+  if (st.pts[j % 2] >= SOLO_CAIDA) st.log.push(`${st.nombres[j]}: ronda de ${nombre(v)} no cuenta, en ${st.pts[j % 2]} solo se sale con caída`);
+  else { st.rondas.push(j); sumar(st, j, st.reglas.ronda, `Ronda de ${nombre(v)}`); }
+  return true;
+}
+
 // eleccion: las cartas que el jugador decidió levantar (una de opciones()); sin ella, la forma por defecto.
 function jugar(st, j, idx, eleccion) {
+  if (st.rondaPend[j] !== undefined) { st.log.push(`${st.nombres[j]}: se olvidó de reclamar la ronda, la pierde`); delete st.rondaPend[j]; }
   const carta = st.manos[j].splice(idx, 1)[0];
   st.vistos[carta.v] = (st.vistos[carta.v] || 0) + 1;
   const ult = ultimaRival(st, j);
@@ -233,4 +244,4 @@ function decidir(st, j, nivel = 'medio') {
   return [i, mejorOpcion(st, j, st.manos[j][i])];
 }
 
-if (typeof module !== 'undefined') module.exports = { captura, opciones, mejorOpcion, puntosCarton, nuevaPartida, jugar, elegir, decidir, nombre, finDeMazo, ultimaRival };
+if (typeof module !== 'undefined') module.exports = { captura, opciones, mejorOpcion, puntosCarton, nuevaPartida, jugar, cantarRonda, elegir, decidir, nombre, finDeMazo, ultimaRival };
